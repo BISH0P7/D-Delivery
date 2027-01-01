@@ -136,7 +136,12 @@ class DDeliveryViewModel(
             if (!savedId.isNullOrBlank()) {
                 val acc = repo.observeAccount(savedId).firstOrNull()
                 if (acc != null) {
-                    _currentMode.value = enumValueOrDefault(acc.activeMode, AppMode.CUSTOMER)
+                    val storedMode = enumValueOrDefault(acc.activeMode, AppMode.CUSTOMER)
+                    val safeMode = if (storedMode == AppMode.ADMIN || storedMode == AppMode.VERIFY) {
+                        AppMode.CUSTOMER
+                    } else storedMode
+                    _currentMode.value = safeMode
+                    if (safeMode != storedMode) repo.switchMode(savedId, safeMode)
                 }
             }
         }
