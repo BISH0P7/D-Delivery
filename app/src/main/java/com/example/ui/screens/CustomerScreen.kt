@@ -145,8 +145,7 @@ private fun CustomerBookScreen(
             HarareCorridorMap(
                 pickup = pickupHub,
                 destination = destHub,
-                distanceMeters = routePreview.distanceMeters,
-                durationMinutes = routePreview.durationMinutes
+                distanceMeters = routePreview.distanceMeters
             )
         }
 
