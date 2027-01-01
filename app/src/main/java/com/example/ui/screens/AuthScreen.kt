@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.domain.AppMode
 import com.example.ui.DDeliveryViewModel
 import com.example.ui.components.DDeliveryLogoMark
 import com.example.ui.theme.*
@@ -298,14 +297,6 @@ fun AuthScreen(vm: DDeliveryViewModel) {
                     }
                 }
             }
-
-            Text(
-                "By continuing, you agree to our Terms of Service and Privacy Policy.",
-                modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall,
-                color = CharcoalMuted,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
 
         }
     }
