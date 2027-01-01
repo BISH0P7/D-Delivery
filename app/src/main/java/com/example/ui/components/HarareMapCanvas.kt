@@ -33,6 +33,7 @@ fun HarareCorridorMap(
     pickup: HarareHub,
     destination: HarareHub,
     distanceMeters: Int,
+    durationMinutes: Int? = null,
     modifier: Modifier = Modifier,
     height: Dp = 196.dp,
     driverProgress: Float? = null // 0f = pickup, 1f = destination
@@ -191,7 +192,10 @@ fun HarareCorridorMap(
                         color = SignalOrangeSoft
                     ) {
                         Text(
-                            MoneyUtils.formatDistanceKm(distanceMeters),
+                            buildString {
+                                append(MoneyUtils.formatDistanceKm(distanceMeters))
+                                durationMinutes?.let { append(" • ~${it} min") }
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = JetBrainsMonoFamily,
                                 fontWeight = FontWeight.Bold
