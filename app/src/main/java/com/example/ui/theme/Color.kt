@@ -3,18 +3,18 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Brand colors inspired directly by the D Delivery edited logo
-val SignalOrange = Color(0xFFFF3A00)
-val SignalOrangeDark = Color(0xFFD93000)
-val SignalOrangeSoft = Color(0xFFFFEDE7)
+val SignalOrange = Color(0xFFF2440D)
+val SignalOrangeDark = Color(0xFFC93200)
+val SignalOrangeSoft = Color(0xFFFFE9E2)
 val SignalOrangeContainer = Color(0xFFFFDAD0)
 
-val AsphaltCharcoal = Color(0xFF181C1F)
-val CharcoalMuted = Color(0xFF475056)
-val SlateOutline = Color(0xFFE4E2DE)
+val AsphaltCharcoal = Color(0xFF1B1512)
+val CharcoalMuted = Color(0xFF5E534E)
+val SlateOutline = Color(0xFFD8CFCB)
 val SlateBorderStrong = Color(0xFFCFCBC4)
 
 // Surfaces (crisp outdoor legibility for Harare streets)
-val AlabasterCanvas = Color(0xFFF8F7F4)
+val AlabasterCanvas = Color(0xFFFFFFFF)
 val PureSurface = Color(0xFFFFFFFF)
 val SoftWarmSurface = Color(0xFFF2F0EC)
 val DarkSurface = Color(0xFF121517)
