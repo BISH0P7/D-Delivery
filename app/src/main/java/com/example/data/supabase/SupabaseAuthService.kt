@@ -1,6 +1,7 @@
 package com.example.data.supabase
 
 import android.content.Context
+import android.net.Uri
 import com.example.BuildConfig
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
@@ -332,8 +333,67 @@ class SupabaseAuthRepository(private val context: Context) {
 
     fun googleOAuthAuthorizeUrl(): String? {
         if (!isConfigured) return null
-        return "$supabaseUrl/auth/v1/authorize?provider=google"
+        val redirectUri = Uri.encode("com.aistudio.ddelivery.hrekmz://login-callback")
+        return "$supabaseUrl/auth/v1/authorize?provider=google&redirect_to=$redirectUri"
     }
+
+    suspend fun completeGoogleOAuthRedirect(uri: Uri): Result<SupabaseSession> =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) {
+                return@withContext Result.failure(IllegalStateException("Supabase is not configured."))
+            }
+            try {
+                val fragmentValues = uri.fragment.orEmpty()
+                    .split("&")
+                    .mapNotNull { part ->
+                        val pair = part.split("=", limit = 2)
+                        if (pair.size == 2) Uri.decode(pair[0]) to Uri.decode(pair[1]) else null
+                    }.toMap()
+                fun tokenValue(name: String): String? =
+                    uri.getQueryParameter(name) ?: fragmentValues[name]
+
+                val oauthError = tokenValue("error_description") ?: tokenValue("error")
+                if (!oauthError.isNullOrBlank()) {
+                    return@withContext Result.failure(
+                        IllegalStateException("Google sign-in was not completed: $oauthError")
+                    )
+                }
+
+                val accessToken = tokenValue("access_token").orEmpty()
+                val refreshToken = tokenValue("refresh_token").orEmpty()
+                if (accessToken.isBlank() || refreshToken.isBlank()) {
+                    return@withContext Result.failure(
+                        IllegalStateException("Google sign-in returned an incomplete session. Please try again.")
+                    )
+                }
+
+                val userResponse = buildApi().getUser(anonKey, "Bearer $accessToken")
+                if (!userResponse.isSuccessful) {
+                    return@withContext Result.failure(
+                        IllegalStateException("Could not verify the Google session with Supabase (HTTP ${userResponse.code()}).")
+                    )
+                }
+                val user = userResponse.body()
+                    ?: return@withContext Result.failure(IllegalStateException("Supabase did not return the signed-in user."))
+                val metadata = user.userMetadata
+                val expiresIn = tokenValue("expires_in")?.toLongOrNull() ?: 3600L
+                val session = SupabaseSession(
+                    userId = user.id,
+                    email = user.email.orEmpty(),
+                    phone = user.phone.orEmpty(),
+                    fullName = (metadata?.get("full_name") as? String)
+                        ?: (metadata?.get("name") as? String)
+                        ?: user.email.orEmpty().substringBefore("@"),
+                    accessToken = accessToken,
+                    refreshToken = refreshToken,
+                    expiresAtMs = System.currentTimeMillis() + (expiresIn * 1000L)
+                )
+                saveSession(session)
+                Result.success(session)
+            } catch (e: Exception) {
+                Result.failure(IllegalStateException("Google sign-in failed: ${e.localizedMessage ?: "Network error"}"))
+            }
+        }
 
     fun loadSession(): SupabaseSession? {
         val userId = prefs.getString("user_id") ?: run {
