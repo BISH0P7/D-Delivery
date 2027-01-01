@@ -38,7 +38,7 @@ jobs:
             echo "Android SDK manager not found at $SDKMANAGER"
             exit 1
           fi
-          yes | "$SDKMANAGER" --licenses
+          yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platforms;android-37"
 
       - name: Set up Gradle
