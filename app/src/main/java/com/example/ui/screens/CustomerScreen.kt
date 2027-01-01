@@ -1007,18 +1007,6 @@ private fun CustomerProfileScreen(vm: DDeliveryViewModel) {
                         onClick = { vm.switchMode(AppMode.DRIVER) }
                     )
                     SurfaceActionRow(
-                        icon = Icons.Filled.QrCodeScanner,
-                        title = "D Delivery Verify (Shop Portal)",
-                        subtitle = "Single-use QR / manual code parcel release verification",
-                        onClick = { vm.switchMode(AppMode.VERIFY) }
-                    )
-                    SurfaceActionRow(
-                        icon = Icons.Filled.AdminPanelSettings,
-                        title = "Administration Dashboard",
-                        subtitle = "Driver approvals, EcoCash settlements, ledger & pricing config",
-                        onClick = { vm.switchMode(AppMode.ADMIN) }
-                    )
-                    SurfaceActionRow(
                         icon = Icons.Filled.Shield,
                         title = "About, Safety & Prohibited Items",
                         subtitle = "Zimbabwe Cyber & Data Protection notes, V1 cash-only policy",
