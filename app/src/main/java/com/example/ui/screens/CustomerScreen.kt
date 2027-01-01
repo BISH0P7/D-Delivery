@@ -90,20 +90,53 @@ private fun CustomerBookScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(24.dp),
+                color = AsphaltCharcoal
             ) {
-                Column {
-                    Text("Request Delivery", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "Harare • Any shop, no merchant app needed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Row(
+                    modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            "D DELIVERY  /  HARARE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SignalOrange,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "The city moves.\nWe'll get it there.",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = PureSurface,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Book a pickup from any shop or address.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFCFD4D8)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = SignalOrange,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Filled.LocalShipping,
+                                    contentDescription = "Delivery",
+                                    tint = PureSurface,
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                        }
+                        CashOnlyBadge()
+                    }
                 }
-                CashOnlyBadge()
             }
         }
 
