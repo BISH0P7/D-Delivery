@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.db.*
@@ -283,6 +284,28 @@ class DDeliveryViewModel(
                 showMessage("Recovery email requested from Supabase.")
             }.onFailure {
                 showMessage(it.message ?: "Recovery failed.", true)
+            }
+        }
+    }
+
+    fun handleGoogleOAuthRedirect(uri: Uri) {
+        if (uri.scheme != "com.aistudio.ddelivery.hrekmz" || uri.host != "login-callback") return
+        viewModelScope.launch {
+            _isAuthLoading.value = true
+            val result = supabaseAuth.completeGoogleOAuthRedirect(uri)
+            _isAuthLoading.value = false
+            result.onSuccess { session ->
+                repo.createOrSyncAccount(
+                    accountId = session.userId,
+                    fullName = session.fullName,
+                    email = session.email,
+                    phone = session.phone,
+                    authProvider = "SUPABASE"
+                )
+                setActiveAccount(session.userId)
+                showMessage("Signed in with Google via Supabase.")
+            }.onFailure {
+                showMessage(it.message ?: "Google sign-in failed.", true)
             }
         }
     }
