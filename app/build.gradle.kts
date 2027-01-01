@@ -1,5 +1,19 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
+import java.util.Properties
+
+// Load private local/CI values into BuildConfig for the Supabase auth client.
+// The Google Secrets plugin generates resources; auth reads BuildConfig fields.
+val privateEnv = Properties().apply {
+  val envFile = rootProject.file(".env")
+  if (envFile.isFile) envFile.inputStream().use { load(it) }
+}
+fun privateValue(name: String): String =
+  privateEnv.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: System.getenv(name)?.trim().orEmpty()
+fun buildConfigString(value: String): String =
+  "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -13,6 +27,9 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
+    buildConfigField("String", "SUPABASE_URL", buildConfigString(privateValue("SUPABASE_URL")))
+    buildConfigField("String", "SUPABASE_ANON_KEY", buildConfigString(privateValue("SUPABASE_ANON_KEY")))
+    manifestPlaceholders["MAPS_API_KEY"] = privateValue("MAPS_API_KEY").ifBlank { "YOUR_MAPS_API_KEY" }
     applicationId = "com.aistudio.ddelivery.hrekmz"
     minSdk = 24
     targetSdk = 37
