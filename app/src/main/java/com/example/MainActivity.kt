@@ -118,6 +118,22 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
         AppMode.VERIFY -> 0
     }
 
+    // Each workspace has its own visual identity instead of sharing one generic shell.
+    val workspaceAccent = when (currentMode) {
+        AppMode.CUSTOMER -> SignalOrange
+        AppMode.DRIVER -> EmeraldTrust
+        AppMode.VERIFY -> CobaltInfo
+        AppMode.ADMIN -> Color(0xFF9BA8B4)
+    }
+    val workspaceSurface = if (currentMode == AppMode.ADMIN) Color(0xFF171D22) else PureSurface
+    val workspaceText = if (currentMode == AppMode.ADMIN) PureSurface else AsphaltCharcoal
+    val workspaceSubtitle = when (currentMode) {
+        AppMode.CUSTOMER -> "DELIVERIES AROUND HARARE"
+        AppMode.DRIVER -> "DRIVER WORKSPACE"
+        AppMode.VERIFY -> "COLLECTION VERIFICATION"
+        AppMode.ADMIN -> "OPERATIONS COMMAND"
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -135,9 +151,26 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        DDeliveryLogoMark(height = 34.dp)
+                        DDeliveryLogoMark(height = 32.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                when (currentMode) {
+                                    AppMode.CUSTOMER -> "D Delivery"
+                                    AppMode.DRIVER -> "Driver"
+                                    AppMode.VERIFY -> "Verify"
+                                    AppMode.ADMIN -> "Operations"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = workspaceText
+                            )
+                            Text(
+                                workspaceSubtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (currentMode == AppMode.ADMIN) Color(0xFF9BA8B4) else CharcoalMuted
+                            )
+                        }
                     }
                 },
                 actions = {
@@ -149,8 +182,8 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
                                 .testTag("mode_switcher_button"),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = SignalOrangeSoft,
-                                contentColor = SignalOrangeDark
+                                containerColor = if (currentMode == AppMode.ADMIN) Color(0xFF2B343C) else workspaceAccent.copy(alpha = 0.12f),
+                                contentColor = if (currentMode == AppMode.ADMIN) PureSurface else workspaceAccent
                             )
                         ) {
                             Icon(
@@ -195,16 +228,16 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = PureSurface,
-                    titleContentColor = AsphaltCharcoal
+                    containerColor = workspaceSurface,
+                    titleContentColor = workspaceText
                 )
             )
         },
         bottomBar = {
             if (navTabs.isNotEmpty()) {
                 NavigationBar(
-                    containerColor = PureSurface,
-                    tonalElevation = 2.dp
+                    containerColor = workspaceSurface,
+                    tonalElevation = 0.dp
                 ) {
                     navTabs.forEachIndexed { idx, tab ->
                         val selected = selectedTabIndex == idx
@@ -226,11 +259,11 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
                             },
                             label = { Text(tab.label, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = SignalOrange,
-                                selectedTextColor = SignalOrangeDark,
-                                indicatorColor = SignalOrangeSoft,
-                                unselectedIconColor = CharcoalMuted,
-                                unselectedTextColor = CharcoalMuted
+                                selectedIconColor = workspaceAccent,
+                                selectedTextColor = workspaceAccent,
+                                indicatorColor = workspaceAccent.copy(alpha = 0.14f),
+                                unselectedIconColor = if (currentMode == AppMode.ADMIN) Color(0xFF9BA8B4) else CharcoalMuted,
+                                unselectedTextColor = if (currentMode == AppMode.ADMIN) Color(0xFF9BA8B4) else CharcoalMuted
                             ),
                             modifier = Modifier.testTag("nav_${currentMode.name.lowercase()}_${tab.label.lowercase()}")
                         )
