@@ -528,7 +528,10 @@ class DDeliveryRepository(
         val delivery = dao.getDelivery(deliveryId)
             ?: return@withTransaction Result.failure(IllegalStateException("Delivery not found."))
         val current = enumValueOrDefault(delivery.status, DeliveryStatus.SEARCHING_FOR_DRIVER)
-        if (actorRole == "DRIVER" && delivery.assignedDriverId != actorId) {
+        if (actorRole != "DRIVER") {
+            return@withTransaction Result.failure(IllegalStateException("Only the assigned driver may advance delivery status."))
+        }
+        if (delivery.assignedDriverId != actorId) {
             return@withTransaction Result.failure(IllegalStateException("Only the assigned driver can update this delivery."))
         }
         if (targetStatus == DeliveryStatus.PARCEL_COLLECTED && actorRole == "DRIVER") {
@@ -878,8 +881,20 @@ class DDeliveryRepository(
     ): Result<Unit> = db.withTransaction {
         val delivery = dao.getDelivery(deliveryId)
             ?: return@withTransaction Result.failure(IllegalStateException("Delivery not found."))
+        when (actorRole) {
+            "CUSTOMER" -> if (delivery.customerAccountId != actorId) {
+                return@withTransaction Result.failure(IllegalStateException("Customers can cancel only their own deliveries."))
+            }
+            "DRIVER" -> if (delivery.assignedDriverId != actorId) {
+                return@withTransaction Result.failure(IllegalStateException("Only the assigned driver can cancel this delivery."))
+            }
+            "ADMIN" -> return@withTransaction Result.failure(
+                IllegalStateException("Administrative cancellation requires server-side staff authorization.")
+            )
+            else -> return@withTransaction Result.failure(IllegalStateException("Unrecognized cancellation actor."))
+        }
         val current = enumValueOrDefault(delivery.status, DeliveryStatus.CANCELLED)
-        val validation = DeliveryStateMachine.validateCancellation(current, isAdmin = actorRole == "ADMIN")
+        val validation = DeliveryStateMachine.validateCancellation(current, isAdmin = false)
         if (validation.isFailure) return@withTransaction Result.failure(validation.exceptionOrNull()!!)
 
         val now = System.currentTimeMillis()
