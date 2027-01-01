@@ -269,32 +269,6 @@ class DDeliveryViewModel(
         }
     }
 
-    fun createOrEnterLocalAccount(fullName: String, email: String, phone: String) {
-        if (fullName.isBlank()) {
-            showMessage("Enter your full name to continue.", true)
-            return
-        }
-        viewModelScope.launch {
-            val normalizedId = "local_${email.trim().lowercase().ifBlank { fullName.trim().lowercase() }.replace(Regex("[^a-z0-9]"), "_")}"
-            val account = repo.createOrSyncAccount(
-                accountId = normalizedId,
-                fullName = fullName.trim(),
-                email = email.trim(),
-                phone = phone.trim(),
-                authProvider = "LOCAL_DEVICE"
-            )
-            setActiveAccount(account.accountId)
-            showMessage("Signed into local device workspace.")
-        }
-    }
-
-    fun switchExistingAccount(accountId: String) {
-        viewModelScope.launch {
-            setActiveAccount(accountId)
-            showMessage("Switched active account.")
-        }
-    }
-
     private fun setActiveAccount(accountId: String) {
         sessionPrefs.edit().putString("active_account_id", accountId).apply()
         _activeAccountId.value = accountId
@@ -527,7 +501,11 @@ class DDeliveryViewModel(
         description: String,
         evidenceUri: String? = null
     ) {
-        val accId = _activeAccountId.value ?: "GUEST"
+        val accId = _activeAccountId.value
+        if (accId.isNullOrBlank()) {
+            showMessage("Sign in before submitting a report.", true)
+            return
+        }
         viewModelScope.launch {
             repo.submitDispute(deliveryId, accId, role, category, description, evidenceUri)
                 .onSuccess { showMessage("Report filed (${category.label}).") }
