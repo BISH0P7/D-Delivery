@@ -2,6 +2,14 @@ import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesS
 
 import java.util.Properties
 
+plugins {
+  alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.google.devtools.ksp)
+  alias(libs.plugins.secrets)
+  alias(libs.plugins.google.services)
+}
+
 // Load private local/CI values into BuildConfig for the Supabase auth client.
 // The Google Secrets plugin generates resources; auth reads BuildConfig fields.
 val privateEnv = Properties().apply {
@@ -14,13 +22,6 @@ fun privateValue(name: String): String =
 fun buildConfigString(value: String): String =
   "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-plugins {
-  alias(libs.plugins.android.application)
-  alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
-}
 
 android {
   namespace = "com.example"
