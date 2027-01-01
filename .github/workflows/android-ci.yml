@@ -35,8 +35,10 @@ jobs:
         with:
           packages: 'platforms;android-37.0'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
 
       # The project intentionally signs debug builds with this local debug key.
       # Generate a disposable CI-only key; never use it for release signing.
@@ -56,7 +58,7 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon --stacktrace clean assembleDebug
+        run: gradle --no-daemon --stacktrace clean assembleDebug
 
       # Upload immediately after a successful compile so test failures do not
       # discard the installable debug APK artifact.
@@ -69,7 +71,7 @@ jobs:
           retention-days: 14
 
       - name: Run unit tests
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+        run: gradle --no-daemon --stacktrace testDebugUnitTest
 
       - name: Upload test reports
         if: always()
