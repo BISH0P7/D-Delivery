@@ -28,6 +28,7 @@ import com.example.ui.DDeliveryViewModel
 import com.example.ui.components.DDeliveryLogoMark
 import com.example.ui.screens.AdminWorkspace
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.DDeliverySplashScreen
 import com.example.ui.screens.CustomerWorkspace
 import com.example.ui.screens.DriverWorkspace
 import com.example.ui.screens.VerifyScreen
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
     val activeAccountId by vm.activeAccountId.collectAsStateWithLifecycle()
+    val initializationComplete by vm.initializationComplete.collectAsStateWithLifecycle()
     val currentMode by vm.currentMode.collectAsStateWithLifecycle()
     val feedback by vm.feedback.collectAsStateWithLifecycle()
 
@@ -81,6 +83,11 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
             )
             vm.clearFeedback()
         }
+    }
+
+    if (!initializationComplete) {
+        DDeliverySplashScreen()
+        return
     }
 
     if (activeAccountId.isNullOrBlank()) {
