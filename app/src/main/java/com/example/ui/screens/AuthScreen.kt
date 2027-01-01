@@ -10,394 +10,342 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.domain.AppMode
 import com.example.ui.DDeliveryViewModel
-import com.example.ui.components.CashOnlyBadge
 import com.example.ui.components.DDeliveryLogoMark
-import com.example.ui.components.StatusPill
 import com.example.ui.theme.*
+
+private enum class SignInMethod { GOOGLE, EMAIL, SMS }
 
 @Composable
 fun AuthScreen(vm: DDeliveryViewModel) {
     val context = LocalContext.current
     val isLoading by vm.isAuthLoading.collectAsStateWithLifecycle()
-    val existingAccounts by vm.allAccounts.collectAsStateWithLifecycle()
     val isSupabaseReady = vm.isSupabaseConfigured
 
-    var authTab by remember { mutableIntStateOf(if (isSupabaseReady) 0 else 2) } // 0=Email, 1=Phone OTP, 2=Local Workspace
+    var method by remember { mutableStateOf(SignInMethod.GOOGLE) }
     var isSignUp by remember { mutableStateOf(false) }
-
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("+263") }
     var password by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
     var otpSent by remember { mutableStateOf(false) }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    val fieldShape = RoundedCornerShape(16.dp)
+    val primaryButtonShape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(PureSurface, AlabasterCanvas, AlabasterCanvas)
-                )
-            )
+            .background(AlabasterCanvas)
             .safeDrawingPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 540.dp)
-                .align(Alignment.Center)
+                .widthIn(max = 480.dp)
+                .align(Alignment.TopCenter)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Spacer(Modifier.height(6.dp))
-
-            // Brand hero card with the edited D delivery logo
-            DDeliveryLogoMark(height = 112.dp)
-
-            Text(
-                text = "Anything. Anywhere. Delivered.",
-                style = MaterialTheme.typography.titleMedium,
-                color = AsphaltCharcoal,
-                textAlign = TextAlign.Center
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CashOnlyBadge()
-                StatusPill(
-                    label = "HARARE V1.2",
-                    containerColor = SignalOrangeSoft,
-                    contentColor = SignalOrangeDark,
-                    icon = Icons.Filled.LocationOn
+            Spacer(Modifier.height(12.dp))
+            DDeliveryLogoMark(height = 58.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(
+                    text = if (isSignUp) "Create your account" else "Welcome to D Delivery",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = AsphaltCharcoal
+                )
+                Text(
+                    text = if (isSignUp) "A better way to send and receive." else "Send it. We’ll take it from here.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = CharcoalMuted
                 )
             }
 
-            // Supabase Status Card (transparently truthful!)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = if (isSupabaseReady) EmeraldContainer else AmberContainer,
-                border = BorderStroke(
-                    1.dp,
-                    if (isSupabaseReady) EmeraldTrust.copy(alpha = 0.25f) else AmberWarning.copy(alpha = 0.3f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isSupabaseReady) Icons.Filled.CloudDone else Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = if (isSupabaseReady) EmeraldTrust else AmberWarning,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = if (isSupabaseReady) "Supabase Auth Connected" else "Supabase Credentials Pending",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (isSupabaseReady) EmeraldTrust else AmberWarning
-                        )
-                        Text(
-                            text = if (isSupabaseReady) {
-                                "Logins authenticate against your configured Supabase project using the publishable anon key."
-                            } else {
-                                "Add SUPABASE_URL and SUPABASE_ANON_KEY in AI Studio Secrets to enable live Supabase logins. You can still run every delivery, driver, verify, and ledger workflow in Local Workspace mode below."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AsphaltCharcoal.copy(alpha = 0.85f)
-                        )
-                    }
-                }
-            }
-
-            // Auth Card
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
+                shape = RoundedCornerShape(24.dp),
                 color = PureSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shadowElevation = 2.dp
+                border = BorderStroke(1.dp, SlateOutline)
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf("Email", "Phone OTP", "Local").forEachIndexed { idx, label ->
-                            SegmentedButton(
-                                selected = authTab == idx,
-                                onClick = { authTab = idx },
-                                shape = SegmentedButtonDefaults.itemShape(index = idx, count = 3),
-                                modifier = Modifier.testTag("auth_tab_$idx")
-                            ) {
-                                Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
+                    Text(
+                        text = if (isSignUp) "Choose how to get started" else "Continue with",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AsphaltCharcoal
+                    )
+
+                    // Provider selection is deliberately explicit; each option opens its own flow.
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        MethodButton(
+                            title = "Continue with Google",
+                            subtitle = "Use your Google account",
+                            selected = method == SignInMethod.GOOGLE,
+                            onClick = { method = SignInMethod.GOOGLE },
+                            testTag = "auth_method_google",
+                            shape = fieldShape
+                        )
+                        MethodButton(
+                            title = "Continue with email",
+                            subtitle = "Use an email address and password",
+                            selected = method == SignInMethod.EMAIL,
+                            onClick = { method = SignInMethod.EMAIL },
+                            testTag = "auth_method_email",
+                            shape = fieldShape
+                        )
+                        MethodButton(
+                            title = "Continue with SMS",
+                            subtitle = "Get a one-time code on your phone",
+                            selected = method == SignInMethod.SMS,
+                            onClick = { method = SignInMethod.SMS; otpSent = false; otpCode = "" },
+                            testTag = "auth_method_sms",
+                            shape = fieldShape
+                        )
                     }
 
-                    when (authTab) {
-                        0 -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                    HorizontalDivider(color = SlateOutline)
+
+                    when (method) {
+                        SignInMethod.GOOGLE -> {
+                            Text(
+                                "Sign in securely using your Google account.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CharcoalMuted
+                            )
+                            val googleUrl = vm.supabaseAuth.googleOAuthAuthorizeUrl()
+                            Button(
+                                onClick = {
+                                    if (googleUrl != null) {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(googleUrl)))
+                                    }
+                                },
+                                enabled = !isLoading && isSupabaseReady && googleUrl != null,
+                                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("google_sign_in_button"),
+                                shape = primaryButtonShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = Color.White)
                             ) {
-                                Text(
-                                    if (isSignUp) "Create Supabase Account" else "Sign In with Supabase",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                TextButton(onClick = { isSignUp = !isSignUp }) {
-                                    Text(if (isSignUp) "Have account?" else "New user?")
-                                }
+                                if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                else Text("Continue with Google", fontWeight = FontWeight.SemiBold)
                             }
+                        }
+
+                        SignInMethod.EMAIL -> {
                             if (isSignUp) {
                                 OutlinedTextField(
                                     value = fullName,
                                     onValueChange = { fullName = it },
-                                    label = { Text("Full Name") },
-                                    leadingIcon = { Icon(Icons.Outlined.Person, null) },
+                                    label = { Text("Full name") },
+                                    leadingIcon = { Icon(Icons.Filled.Person, null) },
+                                    modifier = Modifier.fillMaxWidth().testTag("signup_name_input"),
                                     singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                OutlinedTextField(
-                                    value = phone,
-                                    onValueChange = { phone = it },
-                                    label = { Text("Phone (+263...)") },
-                                    leadingIcon = { Icon(Icons.Outlined.Phone, null) },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
+                                    shape = fieldShape
                                 )
                             }
                             OutlinedTextField(
                                 value = email,
                                 onValueChange = { email = it },
                                 label = { Text("Email address") },
-                                leadingIcon = { Icon(Icons.Outlined.Email, null) },
+                                leadingIcon = { Icon(Icons.Filled.Email, null) },
+                                modifier = Modifier.fillMaxWidth().testTag("supabase_email_input"),
                                 singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("supabase_email_input")
+                                shape = fieldShape
                             )
+                            if (isSignUp) {
+                                OutlinedTextField(
+                                    value = phone,
+                                    onValueChange = { phone = it },
+                                    label = { Text("Phone number (optional)") },
+                                    leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    shape = fieldShape
+                                )
+                            }
                             OutlinedTextField(
                                 value = password,
                                 onValueChange = { password = it },
                                 label = { Text("Password") },
-                                leadingIcon = { Icon(Icons.Outlined.Lock, null) },
-                                visualTransformation = PasswordVisualTransformation(),
+                                leadingIcon = { Icon(Icons.Filled.Lock, null) },
+                                trailingIcon = {
+                                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                        Icon(if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = if (passwordVisible) "Hide password" else "Show password")
+                                    }
+                                },
+                                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth().testTag("supabase_password_input"),
                                 singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("supabase_password_input")
+                                shape = fieldShape
                             )
                             Button(
                                 onClick = {
                                     if (isSignUp) vm.signUpWithSupabaseEmail(fullName, email, phone, password)
                                     else vm.signInWithSupabaseEmail(email, password)
                                 },
-                                enabled = !isLoading,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                                    .testTag("supabase_submit_button")
+                                enabled = !isLoading && isSupabaseReady,
+                                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("supabase_submit_button"),
+                                shape = primaryButtonShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = Color.White)
                             ) {
-                                if (isLoading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        color = Color.White,
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Text(if (isSignUp) "Create Account" else "Sign In")
-                                }
+                                if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                else Text(if (isSignUp) "Create account" else "Sign in", fontWeight = FontWeight.SemiBold)
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                TextButton(onClick = { vm.sendSupabaseRecovery(email) }) {
-                                    Text("Recover password")
-                                }
-                                vm.supabaseAuth.googleOAuthAuthorizeUrl()?.let { url ->
-                                    TextButton(onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                    }) {
-                                        Text("Google OAuth")
-                                    }
-                                }
+                            if (!isSignUp) {
+                                TextButton(
+                                    onClick = { vm.sendSupabaseRecovery(email) },
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                ) { Text("Forgot password?") }
                             }
                         }
 
-                        1 -> {
-                            Text("Phone OTP (Supabase SMS)", style = MaterialTheme.typography.titleMedium)
+                        SignInMethod.SMS -> {
                             Text(
-                                "Enter your Zimbabwean mobile number (+263...) to request an SMS OTP from your Supabase Auth provider.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                "We’ll text a one-time verification code to your mobile number.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CharcoalMuted
                             )
                             OutlinedTextField(
                                 value = phone,
                                 onValueChange = { phone = it },
-                                label = { Text("Phone (+26377...)") },
-                                leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, null) },
+                                label = { Text("Mobile number") },
+                                placeholder = { Text("+263 77 123 4567") },
+                                leadingIcon = { Icon(Icons.Filled.PhoneAndroid, null) },
+                                modifier = Modifier.fillMaxWidth().testTag("sms_phone_input"),
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                shape = fieldShape
                             )
                             if (otpSent) {
                                 OutlinedTextField(
                                     value = otpCode,
-                                    onValueChange = { otpCode = it },
-                                    label = { Text("6-digit OTP code") },
-                                    leadingIcon = { Icon(Icons.Outlined.Pin, null) },
+                                    onValueChange = { otpCode = it.filter(Char::isDigit).take(8) },
+                                    label = { Text("Verification code") },
+                                    modifier = Modifier.fillMaxWidth().testTag("sms_otp_input"),
                                     singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
+                                    shape = fieldShape
                                 )
                             }
                             Button(
                                 onClick = {
-                                    if (!otpSent) {
+                                    if (otpSent) vm.verifySupabasePhoneOtp(phone, otpCode)
+                                    else {
                                         vm.sendSupabasePhoneOtp(phone)
-                                        if (isSupabaseReady) otpSent = true
-                                    } else {
-                                        vm.verifySupabasePhoneOtp(phone, otpCode)
+                                        otpSent = true
                                     }
                                 },
-                                enabled = !isLoading,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
+                                enabled = !isLoading && isSupabaseReady,
+                                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("sms_submit_button"),
+                                shape = primaryButtonShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = SignalOrange, contentColor = Color.White)
                             ) {
-                                Text(if (!otpSent) "Send SMS OTP" else "Verify OTP & Sign In")
+                                if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                                else Text(if (otpSent) "Verify and continue" else "Send verification code", fontWeight = FontWeight.SemiBold)
                             }
-                        }
-
-                        2 -> {
-                            Text("Local Device Workspace", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "One account supports Customer mode immediately, Driver mode after Verification Admin approval, plus D Delivery Verify & Admin Desk.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            OutlinedTextField(
-                                value = fullName,
-                                onValueChange = { fullName = it },
-                                label = { Text("Full Name") },
-                                leadingIcon = { Icon(Icons.Outlined.Person, null) },
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("local_name_input")
-                            )
-                            OutlinedTextField(
-                                value = email,
-                                onValueChange = { email = it },
-                                label = { Text("Email (optional)") },
-                                leadingIcon = { Icon(Icons.Outlined.Email, null) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = phone,
-                                onValueChange = { phone = it },
-                                label = { Text("Phone (+263...)") },
-                                leadingIcon = { Icon(Icons.Outlined.Phone, null) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Button(
-                                onClick = { vm.createOrEnterLocalAccount(fullName, email, phone) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                                    .testTag("local_continue_button")
-                            ) {
-                                Icon(Icons.Filled.Login, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Continue to D Delivery")
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Existing accounts on this device (allows realistic multi-account duplicate-ID / self-approval testing!)
-            if (existingAccounts.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = PureSurface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Saved Accounts on Device", style = MaterialTheme.typography.titleSmall)
-                        existingAccounts.forEach { acc ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { vm.switchExistingAccount(acc.accountId) }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(acc.fullName, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                                    Text(
-                                        "${acc.email.ifBlank { acc.phone.ifBlank { acc.accountId } }} • ${acc.authProvider}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            if (otpSent) {
+                                TextButton(onClick = { otpSent = false; otpCode = "" }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                    Text("Change phone number")
                                 }
-                                Icon(Icons.Filled.ChevronRight, contentDescription = "Sign in", tint = SignalOrange)
                             }
                         }
                     }
-                }
-            }
 
-            // Shopkeeper Verify quick entry (no login required per Section 15!)
-            OutlinedButton(
-                onClick = {
-                    vm.createOrEnterLocalAccount("Shopkeeper Verifier", "", "")
-                    vm.switchMode(com.example.domain.AppMode.VERIFY)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Icon(Icons.Filled.QrCodeScanner, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Open D Delivery Verify (Shops)")
+                    if (!isSupabaseReady) {
+                        Text(
+                            "Sign-in is temporarily unavailable. Please try again later.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CrimsonAlert
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (isSignUp) "Already have an account?" else "New to D Delivery?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = CharcoalMuted
+                        )
+                        TextButton(onClick = { isSignUp = !isSignUp; otpSent = false }) {
+                            Text(if (isSignUp) "Sign in" else "Create account", color = SignalOrangeDark, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
             }
 
             Text(
-                "ddelivery.co.zw • verify.ddelivery.co.zw • Version 1.2 Cash-Only",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                "By continuing, you agree to our Terms of Service and Privacy Policy.",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = CharcoalMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
-            Spacer(Modifier.height(12.dp))
+
+            TextButton(
+                onClick = {
+                    vm.createOrEnterLocalAccount("Guest", "", "")
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("Continue in offline mode", color = CharcoalMuted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MethodButton(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    shape: RoundedCornerShape
+) {
+    val borderColor = if (selected) SignalOrange else SlateOutline
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag(testTag).clickable(onClick = onClick),
+        shape = shape,
+        color = if (selected) SignalOrangeSoft.copy(alpha = 0.55f) else PureSurface,
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = SignalOrange))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = AsphaltCharcoal)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = CharcoalMuted)
+            }
+            Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = if (selected) SignalOrangeDark else CharcoalMuted)
         }
     }
 }
