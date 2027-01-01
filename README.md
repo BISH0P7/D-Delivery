@@ -174,6 +174,16 @@ Run the tests after changes to authentication, booking rules, delivery state tra
 - Show loading, empty, error and success states honestly.
 - Keep customer, driver and operations workflows distinct.
 
+## Security posture and API keys
+
+The Android client is an untrusted device. It may contain only public client configuration such as the Supabase publishable/anon key and project URL. Those values can be extracted from an APK and must never be treated as secrets. A Supabase service-role/secret key, database password, signing key, private OAuth secret or privileged provider credential must never be placed in Android resources, BuildConfig, source control, or the APK.
+
+The current Supabase Auth client reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` from build configuration. The anon/publishable key is intentionally public; its safety depends on strict Supabase Row Level Security and server-side authorization. The repository scan found no tracked `.env`, Google service-account JSON, keystore, PEM/private-key or obvious service-role-key file paths. Text searches of the default branch also returned no matches for `service_role`, `SUPABASE_SERVICE_ROLE`, `AIza` or `ghp_`. These checks do not prove that Git history, GitHub Actions secrets, deployment settings or external dashboards contain no exposed credentials. Rotate any credential that was ever committed or shared publicly.
+
+The Android client now encrypts Supabase session values with an AES-GCM key held by Android Keystore, migrates the previous local session store on first load, and disables Android automatic backup. Local OTP preview has been removed, and customer navigation no longer exposes staff or shop-verification workspaces. Those workspaces remain disabled until trusted server-side role authorization is implemented.
+
+**Security audit status:** a source-level review identified critical architecture gaps: privileged operations and delivery records still rely on a local Room repository, and the Rust pricing API currently has no authenticated caller identity, rate limiting or Supabase authorization. Hiding privileged screens is only a temporary client-side safety measure, not an authorization boundary. Do not use the current build for real identity documents, customer records, cash settlement or production deliveries until backend authorization and data isolation are implemented and independently tested.
+
 ## Security and production readiness
 
 Before a public launch:
