@@ -327,7 +327,7 @@ class SupabaseAuthRepository(private val context: Context) {
             } catch (_: Exception) {
             }
         }
-        prefs.edit().clear().apply()
+        prefs.clear()
     }
 
     fun googleOAuthAuthorizeUrl(): String? {
