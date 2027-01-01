@@ -55,8 +55,9 @@ The application must never contain a Supabase service-role key. Use only the pub
 
 ## Technology
 
-- **Language:** Kotlin
-- **UI:** Jetpack Compose and Material 3
+- **Android language:** Kotlin
+- **Android UI:** Jetpack Compose and Material 3
+- **Backend language:** Rust (Axum and Tokio) for performance-sensitive API and business services
 - **Architecture:** ViewModel-driven UI with repository and domain layers
 - **Persistence:** Room (local application data layer; not a guest/offline access mode)
 - **Authentication:** Supabase Auth
@@ -69,6 +70,9 @@ The application must never contain a Supabase service-role key. Use only the pub
 
 ```text
 .
+├── backend/
+│   └── api/                       # Rust API foundation (Axum)
+├── Cargo.toml                    # Rust workspace
 ├── app/
 │   └── src/
 │       ├── main/
@@ -115,9 +119,25 @@ The application must never contain a Supabase service-role key. Use only the pub
 
 The example file contains placeholders only. Do not replace them with real credentials in a committed change.
 
+## Rust API foundation
+
+The repository includes an initial Rust API service under `backend/api`:
+
+- `GET /health` provides a basic process health response.
+- `POST /v1/pricing/estimate` calculates an indicative USD delivery fee using integer cents and server-side environment configuration.
+- Requests are bounded to a distance range and arithmetic uses checked integer operations.
+
+Run it from the repository root after installing stable Rust:
+
+```bash
+DDELIVERY_BASE_FEE_CENTS=250 DDELIVERY_PER_KM_CENTS=100 DDELIVERY_MINIMUM_FEE_CENTS=300 cargo run -p ddelivery-api
+```
+
+The pricing values above are local development examples, not approved business rates. Configure real rates through deployment secrets/environment settings. This starter API is not yet connected to the Android client or Supabase, and the pricing route does not yet enforce user authentication, booking authorization, rate limiting or production-grade operational controls. Do not expose it as a production booking or financial authority until those controls and server-side Supabase authorization are implemented and tested.
+
 ## Continuous integration
 
-GitHub Actions runs the unit-test suite and builds the debug APK on pushes to `main`, pull requests targeting `main`, and manual dispatch. The workflow uploads the APK as a build artifact when both checks pass. See [Android CI](.github/workflows/android-ci.yml).
+GitHub Actions runs the Android unit-test suite and builds the debug APK on pushes to `main`, pull requests targeting `main`, and manual dispatch. A separate Rust workflow formats, tests and checks the API when backend files change. The Android workflow uploads the APK as a build artifact when both Android checks pass. See [Android CI](.github/workflows/android-ci.yml) and [Rust CI](.github/workflows/rust-ci.yml).
 
 ## Build and test
 
