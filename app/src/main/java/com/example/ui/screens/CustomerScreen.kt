@@ -930,11 +930,8 @@ private fun CustomerHistoryScreen(vm: DDeliveryViewModel) {
 private fun CustomerProfileScreen(vm: DDeliveryViewModel) {
     val account by vm.activeAccount.collectAsStateWithLifecycle()
     val driver by vm.driverProfile.collectAsStateWithLifecycle()
-    val otpPreview by vm.localOtpPreview.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
 
-    var phoneInput by remember(account?.phone) { mutableStateOf(account?.phone.orEmpty()) }
-    var otpInput by remember { mutableStateOf("") }
     var showSafetyInfo by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -983,39 +980,11 @@ private fun CustomerProfileScreen(vm: DDeliveryViewModel) {
                     }
 
                     if (account?.phoneVerified != true) {
-                        HorizontalDivider(color = SlateOutline)
-                        Text("Phone Verification (Local OTP Test Flow)", style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = phoneInput,
-                                onValueChange = { phoneInput = it },
-                                label = { Text("Phone (+263...)") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(onClick = { vm.requestLocalPhoneVerification(phoneInput) }) {
-                                Text("Send")
-                            }
-                        }
-                        if (otpPreview != null) {
-                            Text(
-                                "Local dev OTP (SMS gateway not connected): $otpPreview",
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFamily),
-                                color = AmberWarning
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(
-                                    value = otpInput,
-                                    onValueChange = { otpInput = it },
-                                    label = { Text("Enter OTP") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Button(onClick = { vm.verifyLocalPhoneOtp(otpInput) }) {
-                                    Text("Verify")
-                                }
-                            }
-                        }
+                        Text(
+                            "Phone verification is completed through the authenticated SMS sign-in flow. Local test codes are not accepted as proof of identity.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CharcoalMuted
+                        )
                     }
                 }
             }
