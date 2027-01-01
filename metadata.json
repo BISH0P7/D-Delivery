@@ -1,0 +1,6 @@
+{
+  "name": "D Delivery",
+  "description": "Dumba Delivery — cash-only on-demand delivery platform for Harare with customer booking, approved driver workflows, immutable commission ledger, EcoCash settlement review, D Delivery Verify, and admin controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1134 @@
+DUMBA DELIVERY (D DELIVERY)
+MASTER DEVELOPMENT PROMPT
+VERSION 1.2 — CASH-ONLY LAUNCH, SECURITY-HARDENED
+
+PROJECT STATUS
+This document is the authoritative product and engineering specification for Dumba Delivery (D Delivery) Version 1. It supersedes earlier drafts wherever requirements conflict.
+
+PROJECT NAME: DUMBA DELIVERY
+SHORT NAME: D DELIVERY
+PROPOSED DOMAIN: ddelivery.co.zw
+PROPOSED VERIFICATION SUBDOMAIN: verify.ddelivery.co.zw
+INITIAL OPERATING AREA: Harare, Zimbabwe
+INITIAL PAYMENT MODEL: Cash delivery-fee collection by drivers; driver commission settled separately through independently verified EcoCash payments.
+TAGLINE: “Anything. Anywhere. Delivered.”
+
+============================================================
+1. PRODUCT VISION AND SCOPE
+============================================================
+
+Build a complete, production-oriented delivery platform called Dumba Delivery (D Delivery). It connects customers who need items collected and delivered with approved independent drivers.
+
+D Delivery initially operates in Harare, Zimbabwe, with architecture and configuration that support expansion to other Zimbabwean cities without rebuilding the platform.
+
+Supported delivery categories include:
+- Food and restaurant collections.
+- Groceries.
+- Clothing.
+- Documents.
+- Parcels.
+- Electronics.
+- Shopping collections.
+- Other legally permitted goods.
+
+Customers may request collection from almost any shop, business or location. Businesses do not need to partner with D Delivery, register an account or install an application for a driver to collect an item, provided the customer has arranged the purchase and the business permits the collection.
+
+The platform consists of five connected applications/surfaces:
+1. Customer and Driver mobile application.
+2. D Delivery Verify website.
+3. Public D Delivery business website.
+4. Secure administration dashboard.
+5. Shared backend, database and storage infrastructure.
+
+This must be a genuinely functional system, not a static visual prototype. Do not claim a feature is operational until its backend logic, integrations and tests are implemented.
+
+Version 1 is cash-only for customer delivery-fee payments. Do not expose customer cashless payment options in Version 1. Architect payment services so future cashless methods can be added without redesigning the core delivery and ledger systems.
+
+============================================================
+2. CORE PRODUCT AND ACCOUNT MODEL
+============================================================
+
+Use one user account that can have customer capabilities and, after approval, driver capabilities. Users must not need separate logins to switch roles.
+
+Registration methods:
+- Google OAuth.
+- Phone number verification using OTP.
+- Secure account recovery.
+
+A user can use Customer mode immediately after required basic registration and phone verification. Customer onboarding must not request driver identity or vehicle documents.
+
+Driver mode requires a separate onboarding and approval process. A person cannot accept deliveries or go online as a driver until the backend confirms that their driver profile is approved and active.
+
+Role switching:
+- An approved driver may switch to Customer mode at any time.
+- Switching back to Driver mode must preserve previous valid approval.
+- Role switching must never clear financial balances, identity restrictions, suspensions, document-expiry restrictions or other enforcement states.
+- Do not request the same documents again merely because the user changes modes.
+- Request additional verification only for a legitimate reason, such as expired documents, a vehicle change, suspected compromise, regulatory requirements or a documented risk review.
+
+Do not treat a role selected in the client as proof of authorisation. All permissions must be checked server-side.
+
+============================================================
+3. DRIVER ONBOARDING AND VERIFICATION
+============================================================
+
+Driver applicants must submit the applicable information and documents:
+- National ID, front and back where applicable.
+- Valid driver's licence.
+- Recent face photograph/selfie.
+- Vehicle type.
+- Vehicle registration number.
+- Vehicle photographs.
+- Vehicle registration documents.
+- Applicable insurance and other legally required documents.
+- Any other information required by applicable Zimbabwean law or the approved operating policy.
+
+Driver application states:
+- DRAFT.
+- SUBMITTED.
+- UNDER_REVIEW.
+- MORE_INFORMATION_REQUIRED.
+- APPROVED.
+- REJECTED.
+- SUSPENDED.
+- EXPIRED.
+
+Only authorised verification administrators can approve or reject applications. Every decision must include an administrator identity, timestamp and reason. Applicants must be able to see the status and submit requested corrections or appeals.
+
+Store identity documents in private storage, never in public buckets. Use least-privilege access and short-lived signed access where necessary. Encrypt sensitive information in transit and at rest. Do not expose identity documents or full identity numbers to customers, shops or ordinary support users.
+
+Implement document-expiry tracking and notifications. Expired mandatory documents must prevent the driver from accepting new deliveries until renewed and approved. Do not invalidate an active delivery solely because a document expires mid-delivery; apply a safe operational exception and prevent new work.
+
+Vehicle changes require review and approval before the new vehicle can be used. Preserve the driver's existing identity and financial history.
+
+============================================================
+4. IDENTITY INTEGRITY AND DUPLICATE-ACCOUNT PROTECTION
+============================================================
+
+Enforce one verified driver identity per real individual, subject to a fair review and appeal process.
+
+Detect potential duplicates using appropriately protected signals, including:
+- Verified phone number.
+- National ID identity fingerprint.
+- Driver's licence identity fingerprint.
+- Duplicate document indicators.
+- Reused vehicle registration.
+- Repeated or suspicious registration patterns.
+- Account relationships and relevant security signals.
+
+Do not rely on a single signal to automatically accuse or permanently block a person. Shared devices, shared addresses, family phones and shared vehicles are not proof of fraud.
+
+Use keyed cryptographic HMAC fingerprints or another appropriate privacy-preserving method for duplicate matching. Do not use unsalted plain hashes of predictable identity numbers. Keep encryption keys and HMAC secrets outside the database, in a managed secrets facility. Restrict access to raw identity data.
+
+If a possible duplicate is detected:
+1. Flag the related accounts.
+2. Preserve evidence and relevant audit events.
+3. Notify authorised administrators.
+4. Restrict driver access only where justified by risk and policy.
+5. Investigate the match.
+6. Record the decision and reason.
+7. Provide a way to appeal an incorrect match.
+
+A person must not escape an outstanding driver commission balance or driver restriction by creating another account, changing a phone number, using another Google account, changing devices or switching modes. Resolve account linking through verified identity and controlled administrative procedures. Never merge accounts automatically based only on a device fingerprint.
+
+============================================================
+5. CUSTOMER APPLICATION
+============================================================
+
+Create a simple, polished and reliable customer experience.
+
+Customer home screen:
+- Request Delivery.
+- Pickup location.
+- Destination.
+- Map.
+- Delivery categories.
+- Item description.
+- Number of packages.
+- Collection instructions.
+- Delivery fee estimate.
+- Delivery tracking.
+- Previous deliveries.
+- Profile.
+- Support and complaints.
+
+Booking flow:
+1. Customer selects or enters a pickup location.
+2. Customer selects or enters a destination.
+3. Customer chooses a delivery category.
+4. Customer describes the item and package count.
+5. Customer adds relevant collection and recipient instructions.
+6. The backend obtains a road-route estimate and calculates the delivery fee.
+7. Customer reviews the price and confirms the request.
+8. The backend searches for a suitable available driver.
+9. A driver accepts and is atomically assigned.
+10. Customer receives driver and vehicle information.
+11. Customer tracks delivery progress.
+12. Customer receives collection, progress and completion notifications.
+
+Customer tracking displays only operationally necessary information:
+- Driver photograph.
+- Driver display name.
+- D Delivery Driver ID.
+- Vehicle type.
+- Vehicle registration number.
+- Driver's approximate/live location during an active booking, subject to privacy controls.
+- Estimated arrival time.
+- Delivery status.
+
+Do not expose a driver's private identity documents, personal account details or unnecessary contact information. Do not expose customer contact details or precise addresses to unrelated users.
+
+Customer features:
+- Delivery history and receipts.
+- Cancellation request.
+- Support and complaint reporting.
+- Driver rating after a genuine completed delivery.
+- Delivery dispute submission.
+- Notifications.
+- Account and privacy controls.
+
+============================================================
+6. DRIVER APPLICATION
+============================================================
+
+Create a dedicated driver dashboard with:
+- Go Online / Go Offline.
+- Available delivery requests.
+- Accept / Reject.
+- Pickup and destination details.
+- Road distance and estimated journey information.
+- Navigation handoff.
+- Current delivery.
+- Earnings.
+- Driver Ledger.
+- Commission balance.
+- Settlement status.
+- Delivery history.
+- Ratings.
+- Profile.
+- Document management.
+- Support and dispute reporting.
+
+Only approved, active drivers with valid required documents and no blocking restrictions may go online or accept a new delivery.
+
+The backend must verify driver eligibility at the moment of going online, receiving an offer and accepting an offer. A hidden or disabled client button is not an access-control mechanism.
+
+A driver must see the delivery fee, expected driver earnings and commission before accepting a request. The driver cannot change the quote or commission.
+
+Prevent a driver from accepting multiple deliveries unless a deliberately designed and tested multi-delivery feature is enabled. Version 1 should default to one active delivery per driver.
+
+============================================================
+7. DELIVERY MATCHING AND ASSIGNMENT
+============================================================
+
+Match deliveries to eligible nearby drivers using:
+- Current location and freshness of location data.
+- Driver availability.
+- Road distance and estimated travel time to pickup.
+- Vehicle type and suitability.
+- Package size and delivery requirements.
+- Driver approval, document validity and restriction state.
+
+Do not use straight-line distance as the customer-facing delivery route distance or pricing distance.
+
+A delivery offer must include:
+- Pickup area and exact pickup details as appropriate.
+- Destination area and details as appropriate.
+- Road distance estimate.
+- Expected driver earnings.
+- Delivery fee.
+- Commission amount or rate.
+- Item category and description.
+- Package count.
+- Relevant collection instructions.
+
+Assignment must be atomic and concurrency-safe. If two drivers attempt to accept the same booking, only one can succeed. Use a database transaction, row lock or equivalent atomic operation. All other drivers must receive a clear unavailable response.
+
+Use location freshness checks and sensible location-permission handling. If GPS or routing is unavailable, do not invent an ETA or silently substitute a straight-line price. Apply a documented fallback or ask the customer to retry.
+
+============================================================
+8. DELIVERY LIFECYCLE AND STATE MACHINE
+============================================================
+
+Use a backend-enforced state machine. The client must not be able to skip states by changing requests or calling endpoints directly.
+
+Core statuses:
+1. REQUEST_CREATED.
+2. SEARCHING_FOR_DRIVER.
+3. DRIVER_ASSIGNED.
+4. DRIVER_TRAVELLING_TO_PICKUP.
+5. DRIVER_ARRIVED_AT_PICKUP.
+6. COLLECTION_VERIFICATION_PENDING.
+7. PARCEL_COLLECTED.
+8. DELIVERY_IN_PROGRESS.
+9. DRIVER_ARRIVED_AT_DESTINATION.
+10. DELIVERY_CONFIRMATION_PENDING.
+11. DELIVERED.
+12. COMPLETED.
+
+Additional terminal or exception statuses:
+- CANCELLED.
+- COLLECTION_FAILED.
+- DELIVERY_FAILED.
+- RETURN_REQUIRED.
+- RETURN_IN_PROGRESS.
+- RETURNED.
+- DISPUTED.
+
+Every transition must validate:
+- Current status.
+- Authorised actor.
+- Assigned driver.
+- Relevant time window.
+- Required proof or token.
+- Location evidence where appropriate.
+- Cancellation/dispute rules.
+
+Record every transition in an append-only delivery event history:
+- Delivery ID.
+- Previous status.
+- New status.
+- Actor and role.
+- Timestamp.
+- Location evidence where appropriate.
+- Verification evidence reference.
+- Reason or notes where relevant.
+
+Administrators may perform exceptional interventions only through audited actions with a reason. Do not allow silent status rewrites.
+
+Cancellation:
+- Before a driver is assigned: allow cancellation under the published policy.
+- After assignment but before collection: apply the published cancellation and driver compensation rules.
+- After collection: do not treat cancellation as an ordinary cancellation. Start a controlled delivery failure, return or support procedure.
+- Never delete the delivery or its financial history when cancelled or disputed.
+
+============================================================
+9. VERSION 1 CASH PAYMENT MODEL
+============================================================
+
+Version 1 customer delivery-fee payment is cash only.
+
+Customer cashless payment methods must not appear in the Version 1 customer interface or be accepted by the Version 1 backend.
+
+Normal flow:
+1. Customer confirms a delivery quote.
+2. Driver accepts the request.
+3. Driver collects the parcel.
+4. Driver delivers it.
+5. Customer or recipient pays the delivery fee directly to the driver in cash.
+6. Driver declares the cash collection.
+7. Recipient/customer confirmation and delivery evidence are recorded.
+8. Backend finalises the eligible delivery.
+9. Backend posts the commission to the driver's ledger.
+
+D Delivery does not receive the customer's delivery cash directly in this model. The driver retains the cash collected and owes D Delivery its commission.
+
+CRITICAL FINANCIAL SEPARATION:
+- Merchandise/item purchase value is separate from the delivery fee.
+- Commission is calculated only on the delivery fee, not the value of groceries, food, clothing or other goods.
+- Any separately authorised expenses must be itemised and excluded from commission unless the published commission policy explicitly says otherwise.
+- Drivers must not be required to finance customer purchases.
+
+Shopping collections:
+1. READY_COLLECTION: the customer has already paid the business or arranged payment independently.
+2. CUSTOMER_ARRANGED_COLLECTION: the customer has independently arranged payment and release with the business.
+3. AUTHORISED_SHOPPING_ASSISTANCE: a separately enabled service with explicit purchase authorisation, spending limits, evidence and reimbursement terms.
+
+READY_COLLECTION should be the default for Version 1. Do not imply that a driver can purchase goods on the customer's behalf unless the relevant authorised workflow is enabled.
+
+Record cash collection declarations and any disagreement. A cash declaration is not by itself proof that the recipient paid. Provide a dispute process and do not silently rewrite the record.
+
+============================================================
+10. DELIVERY PRICING
+============================================================
+
+Initial illustrative pricing:
+- Base fee: USD 1.00.
+- Additional road distance: USD 0.50 per kilometre.
+- Example 1 km: USD 1.50.
+- Example 5 km: USD 3.50.
+- Example 10 km: USD 6.00.
+- Example 20 km: USD 11.00.
+
+These are proposed values, not permanent constants. Administrators can configure:
+- Base fee.
+- Per-kilometre charge.
+- Minimum delivery fee.
+- Maximum delivery distance.
+- Additional approved charges.
+- Rounding policy.
+- Quote expiry period.
+- City and service-area pricing rules.
+
+Use actual road-route distance from a configured routing provider. Save the route result, distance, provider reference where available, pricing configuration version, quote creation time and quote expiry.
+
+The server calculates and stores the authoritative quote. The client may display it but cannot determine or modify it.
+
+A quote must expire after a configurable period. If the route, package or service requirements change materially, generate a new quote and obtain customer approval before charging the changed fee.
+
+Store money as integer minor units (for example, cents) with an explicit currency code. Never use binary floating-point for financial calculations. Define and test rounding rules.
+
+Do not silently change historical delivery prices when administrators update pricing.
+
+============================================================
+11. D DELIVERY COMMISSION
+============================================================
+
+Initial illustrative commission: 10% of the eligible delivery fee.
+
+Example:
+Delivery fee: USD 10.00.
+Driver earnings: USD 9.00.
+D Delivery commission: USD 1.00.
+
+The commission rate is configurable by an authorised administrator. Store the rate applied to each delivery so future changes do not alter historical transactions.
+
+Calculate commission exclusively on the final authorised delivery fee, excluding merchandise value and separately identified non-commissionable expenses.
+
+The backend is the sole authority for commission calculation. The mobile application must never submit a trusted commission amount.
+
+Post commission once, and only once, when the delivery reaches the defined financially eligible completion state. Use a unique delivery-to-commission constraint and idempotency protection.
+
+============================================================
+12. DRIVER LEDGER AND ACCOUNTING
+============================================================
+
+Every approved driver must have an individual ledger.
+
+Display:
+- Total completed eligible deliveries.
+- Total delivery cash declared/collected.
+- Total commission accumulated.
+- Total verified commission payments.
+- Outstanding commission.
+- Payment history.
+- Transaction references.
+- Current financial restriction status.
+
+Use an append-only ledger. Do not store an editable balance as the only source of truth. Derive the balance from immutable ledger entries or maintain a transactionally updated projection that can be reconciled to the ledger.
+
+Ledger entries include:
+- Unique transaction ID.
+- Driver identity/profile reference.
+- Delivery reference where applicable.
+- Amount in integer minor units.
+- Currency.
+- Transaction type.
+- Timestamp.
+- Status.
+- Source and idempotency key.
+- Administrator details for administrative actions.
+- Reason and supporting references where applicable.
+
+Drivers cannot create, edit or delete financial entries. Administrators cannot silently edit or delete entries.
+
+Corrections must be new adjustment entries that reference the original transaction and contain:
+- Adjustment amount.
+- Reason.
+- Administrator identity.
+- Timestamp.
+- Approval record where required.
+
+Keep delivery cash records distinct from commission debt. Do not treat all cash collected by a driver as D Delivery revenue.
+
+============================================================
+13. THE USD 10 COMMISSION THRESHOLD
+============================================================
+
+Initial outstanding commission threshold: USD 10.00. Administrators may change it through a protected configuration action. Store the threshold and currency used for each enforcement decision.
+
+When a driver's outstanding commission reaches or exceeds the threshold:
+1. Backend changes the driver's financial eligibility to PAYMENT_REQUIRED.
+2. Driver receives a notification.
+3. Driver sees the current outstanding amount and EcoCash settlement instructions.
+4. Driver cannot accept new deliveries or go online for new work.
+5. Existing accepted deliveries may be completed safely.
+6. Commission from an already accepted delivery must still be posted correctly, even if it takes the balance above the threshold.
+
+Example:
+Current balance: USD 9.50.
+Commission on an already accepted delivery: USD 1.00.
+New balance: USD 10.50.
+The driver may finish that delivery but cannot accept another.
+
+Do not cap, erase or discard commission above the threshold. The threshold is a work restriction trigger, not a maximum ledger balance.
+
+A driver who is PAYMENT_REQUIRED, AWAITING_VERIFICATION or otherwise blocked cannot bypass the restriction by:
+- Switching to Customer mode.
+- Changing phone number.
+- Changing Google account.
+- Creating another account.
+- Changing device.
+- Reinstalling the app.
+- Clearing local application data.
+- Using another session.
+
+All restrictions must be enforced server-side against the verified identity and linked driver profiles.
+
+============================================================
+14. ECOCASH COMMISSION SETTLEMENT
+============================================================
+
+Drivers settle outstanding D Delivery commission through the configured EcoCash receiving account.
+
+The receiving number and payment instructions must be editable by authorised administrators. The initial use of an owner's personal EcoCash number must be checked against provider terms and applicable business requirements. Do not assume it is authorised for business collections.
+
+Payment process:
+1. Driver sees the exact outstanding balance, receiving number and instructions.
+2. Driver sends payment through EcoCash outside the app.
+3. Driver submits the transaction reference and amount in the app.
+4. Backend creates a settlement submission in AWAITING_VERIFICATION.
+5. Driver remains blocked from new deliveries.
+6. An authorised financial administrator independently checks the actual transaction against the receiving account or an approved provider/business statement.
+7. Administrator approves or rejects the submission with a reason.
+8. On approval, backend posts a verified settlement ledger entry.
+9. Backend recalculates the outstanding balance.
+10. Driver is reactivated only if the balance is below the threshold and no other restriction applies.
+
+Never unlock a driver because they uploaded a screenshot, entered a reference, or pressed a confirmation button.
+
+A screenshot is supporting evidence only. A transaction reference alone is not proof of receipt.
+
+Settlement verification must check, as available:
+- Actual receipt in the receiving account or authoritative provider record.
+- Transaction reference.
+- Amount received.
+- Currency.
+- Receiving account.
+- Transaction date/time.
+- Duplicate use of the reference.
+- Whether the transaction has already been allocated to another settlement.
+
+Enforce uniqueness of provider transaction references where possible. Prevent one payment from being applied more than once.
+
+Partial payments may reduce the outstanding balance but do not reactivate a driver while the balance remains at or above the threshold. A driver below the threshold may become eligible again only after backend recalculation and all other checks pass.
+
+Payment states:
+- SUBMITTED.
+- AWAITING_VERIFICATION.
+- VERIFIED.
+- REJECTED.
+- REVERSED, where a genuine reversal is confirmed.
+
+Only authorised financial administrators may verify or reject payments. An administrator must not approve their own submitted payment. High-risk or exceptional financial adjustments should require a second authorised approver.
+
+If a payment is rejected, preserve the submission and evidence references, record the reason, notify the driver and keep the restriction in place if the threshold is still met.
+
+============================================================
+15. COLLECTION SECURITY — D DELIVERY VERIFY
+============================================================
+
+Build a separate lightweight verification website at the proposed address:
+verify.ddelivery.co.zw
+
+The domain is only proposed until registered, configured and secured.
+
+Small-shop WhatsApp verification:
+Customers can share a booking-specific driver verification card showing only:
+- Driver photograph.
+- Driver display name.
+- D Delivery Driver ID.
+- Vehicle type.
+- Vehicle registration.
+- Booking reference.
+- Parcel description necessary for identification.
+- Collection location or business name where appropriate.
+- Verification link or manual code.
+
+Larger-business QR verification:
+A shopkeeper opens the verification website and scans the QR code or enters a manual code.
+
+The backend checks:
+- Booking exists and is eligible for collection.
+- Driver is the currently assigned driver.
+- Driver and vehicle are approved and active.
+- Booking and collection location match.
+- Token is valid and unexpired.
+- Token has not already been used.
+- Booking has not already been collected or cancelled.
+
+Successful result:
+“DRIVER AUTHORISED — COLLECTION APPROVED”
+
+Failed result:
+“COLLECTION NOT AUTHORISED — DO NOT RELEASE PARCEL”
+
+Security requirements:
+- Generate tokens using a cryptographically secure random generator.
+- Use sufficient entropy; do not use sequential IDs or predictable booking numbers as tokens.
+- Store only a secure token hash where practical.
+- Bind each token to one booking, one assigned driver and one collection location.
+- Make each token single-use.
+- Set a configurable short expiry.
+- Validate every scan against the backend.
+- Invalidate immediately after successful collection.
+- Rate-limit failed attempts.
+- Log failed and successful attempts.
+- Prevent replay, token reuse and race-condition double scans using atomic database operations.
+- Do not place sensitive personal data in QR contents or URLs.
+- Use HTTPS and avoid leaking tokens through analytics, referrers or logs.
+- Manual fallback codes must have equivalent expiry, binding and single-use protection.
+
+A forwarded or photographed QR code must not allow a second collection. A valid token can only authorise the one assigned booking and must become unusable after successful collection.
+
+When collection is confirmed:
+1. Record the shop verification event.
+2. Record timestamp and appropriate location evidence.
+3. Invalidate the token atomically.
+4. Advance the delivery state.
+5. Notify the customer and driver.
+
+Shops must not need a D Delivery account to perform a basic verification.
+
+============================================================
+16. DELIVERY COMPLETION AND PROOF
+============================================================
+
+At the destination:
+- Driver records arrival.
+- Recipient confirms receipt.
+- Driver records proof of delivery where appropriate.
+- System records completion time.
+- Cash collection declaration is recorded.
+- Backend validates completion evidence.
+- Backend posts commission once.
+- Customer receives confirmation and receipt.
+
+Use recipient OTP or another appropriate confirmation method. OTP must be time-limited, rate-limited and stored securely; never expose the code to the driver before the intended recipient confirmation step.
+
+Provide a controlled alternative when the recipient cannot use OTP, such as a documented support-assisted exception with evidence and audit trail. Do not allow a driver to self-approve their own exception.
+
+For high-value or sensitive parcels, support additional proof-of-delivery requirements configured by policy. Do not collect unnecessary personal data.
+
+============================================================
+17. FAILED DELIVERIES, CANCELLATIONS AND DISPUTES
+============================================================
+
+Support documented procedures for:
+- Shop refuses to release parcel.
+- Item is unavailable.
+- Customer provides incorrect pickup information.
+- Recipient is unavailable.
+- Customer refuses to pay the delivery fee.
+- Parcel is damaged.
+- Parcel is lost.
+- Wrong item is collected.
+- Driver has a breakdown or accident.
+- Unsafe or prohibited item is suspected.
+- Customer or driver reports misconduct.
+
+Drivers and customers must be able to report problems and submit evidence.
+
+After parcel collection, failed delivery must enter a controlled support, safe holding or return workflow. Do not simply cancel and abandon a parcel.
+
+Do not automatically erase commission or financial records because a dispute is opened. Preserve original records. Any refund, fee waiver or commission correction must be a separately authorised and auditable adjustment under the published policy.
+
+Create clear policies for cancellation fees, driver compensation, returns, lost parcels, damaged goods and customer refunds before launch. Do not invent legal rights or promise compensation that the business has not approved.
+
+============================================================
+18. CUSTOMER AND DRIVER SAFETY
+============================================================
+
+Create prohibited and restricted item rules. The platform must not knowingly facilitate illegal or unsafe deliveries.
+
+Provide:
+- Item eligibility checks.
+- Clear item-description requirements.
+- Reporting for suspected prohibited items.
+- Emergency and accident procedures.
+- Driver breakdown reporting.
+- Support escalation.
+- Appropriate insurance and liability disclosures.
+- Customer and driver conduct policies.
+
+Do not ask drivers to transport items they cannot lawfully or safely carry. Obtain legal and insurance advice on the categories and operating model before launch.
+
+Customer protection:
+- Report missing or damaged parcels.
+- Dispute delivery completion.
+- Report unauthorised extra charges.
+- Receive booking and price confirmation.
+- Access delivery history and receipts.
+- Rate only genuine completed deliveries.
+
+Driver protection:
+- Report inaccurate addresses.
+- Report unavailable parcels.
+- Report unsafe or prohibited items.
+- Request cancellation assistance.
+- Submit evidence for failed collection/delivery.
+- Appeal restrictions and suspensions.
+- See commission calculations for each delivery.
+- Receive clear explanations of financial restrictions.
+
+============================================================
+19. ADMINISTRATION DASHBOARD
+============================================================
+
+Build a secure web administration dashboard.
+
+Overview metrics:
+- Total customers.
+- Total driver accounts and verified driver identities.
+- Approved drivers.
+- Pending driver applications.
+- Suspended drivers.
+- Expired driver documents.
+- Active deliveries.
+- Completed deliveries.
+- Cancelled and failed deliveries.
+- Total delivery cash declared/recorded.
+- Total commission accumulated.
+- Total verified commission settlements.
+- Outstanding driver commission.
+- Drivers at or above the threshold.
+- Disputes and unresolved incidents.
+
+Driver management:
+- Review applications and documents.
+- Approve, reject or request more information.
+- Suspend and reinstate with reasons.
+- Review expired documents.
+- Review potential duplicate identities.
+- Review vehicle changes.
+- Investigate suspicious activity.
+- Process appeals.
+- Restrict access to sensitive identity data by role.
+
+Commission management:
+- View every driver's ledger.
+- View outstanding balances.
+- Identify threshold breaches.
+- Review EcoCash submissions.
+- Verify or reject settlements.
+- Record reasons and administrator identities.
+- Configure commission percentage.
+- Configure threshold.
+- Configure EcoCash receiving instructions.
+- Export reconciliation reports with appropriate permissions.
+
+Delivery management:
+- View live and historical deliveries.
+- Review status events.
+- Investigate failures and disputes.
+- Contact relevant parties through approved channels.
+- Perform audited exceptional interventions.
+- Never silently rewrite history.
+
+Pricing management:
+- Configure base fee.
+- Configure per-kilometre fee.
+- Configure minimum fee.
+- Configure maximum distance.
+- Configure approved surcharges.
+- Configure quote expiry.
+- Configure service areas and city-specific rules.
+
+============================================================
+20. ADMINISTRATOR SECURITY AND AUDIT
+============================================================
+
+Do not allow public administrator registration.
+
+Use separate roles and least-privilege permissions:
+- SUPER_ADMIN.
+- DRIVER_VERIFICATION_ADMIN.
+- FINANCE_ADMIN.
+- OPERATIONS_ADMIN.
+- SUPPORT_ADMIN.
+
+Require strong authentication and MFA for administrators. Use secure session expiry, reauthentication for sensitive operations and monitoring for unusual login activity.
+
+Sensitive actions include:
+- Driver approval/rejection.
+- Suspension/reinstatement.
+- Identity document access.
+- Payment verification/rejection.
+- Ledger adjustments.
+- Pricing changes.
+- Commission-rate changes.
+- Threshold changes.
+- EcoCash receiving-number changes.
+- Delivery overrides.
+- Role and permission changes.
+
+Record every sensitive action in an append-only audit trail with:
+- Actor.
+- Action.
+- Target record.
+- Timestamp.
+- Reason.
+- Relevant before/after values or safe references.
+- Approval identity where required.
+- Request correlation ID where available.
+
+Prevent an administrator from approving their own payment submission. Use two-person approval for exceptional ledger adjustments and other high-risk actions.
+
+Do not log passwords, OTP values, raw access tokens, full identity documents or unnecessary sensitive data.
+
+============================================================
+21. PRIVACY AND DATA PROTECTION
+============================================================
+
+Design for applicable Zimbabwean privacy and data-protection obligations, including the Cyber and Data Protection Act and relevant regulations. Obtain qualified local legal advice before launch.
+
+Implement:
+- Data minimisation.
+- Purpose limitation.
+- Clear privacy notices.
+- Appropriate consent and lawful processing records.
+- Secure authentication.
+- Encryption in transit and at rest.
+- Private document storage.
+- Role-based access.
+- Access logging.
+- Retention and deletion schedules.
+- Secure backups.
+- Incident response.
+- Data subject request handling.
+- Controlled account recovery.
+
+Keep identity verification data separate from ordinary profile data where practical. Do not expose National ID numbers or documents to customers, shops or unauthorised staff.
+
+Do not collect precise driver location when offline or when it is not needed. Explain location use and restrict tracking to operationally necessary periods.
+
+Define what happens to financial and legally required records when an account is closed. Do not promise deletion of records that must lawfully be retained. Do not retain identity documents indefinitely without a lawful, documented reason.
+
+============================================================
+22. TECHNICAL ARCHITECTURE
+============================================================
+
+Recommended technology:
+- Mobile application: React Native.
+- Public website: React.
+- Verification website: React.
+- Admin dashboard: React.
+- Backend: Supabase or an equivalent managed backend.
+- Database: PostgreSQL.
+- Authentication: Google OAuth and phone OTP.
+- Realtime: Supabase Realtime or equivalent.
+- Server logic: trusted server-side functions / Edge Functions.
+- Maps and routing: a supported provider with road routing and geocoding.
+- Notifications: push notifications and SMS where configured.
+- Storage: private object storage for identity documents and delivery evidence.
+
+Use one shared backend with independently deployable frontends. Keep customer, driver, public, verification and admin interfaces separated by application boundaries and permissions.
+
+All business-critical rules must be enforced by trusted backend code and database constraints. Never rely on client-side validation or hidden UI controls for security.
+
+Required database entities include:
+- users.
+- customer_profiles.
+- driver_profiles.
+- identity_registry.
+- driver_documents.
+- vehicles.
+- driver_restrictions.
+- deliveries.
+- delivery_assignments.
+- delivery_events.
+- pricing_quotes.
+- pricing_configurations.
+- driver_ledgers or ledger_accounts.
+- ledger_entries.
+- commission_transactions.
+- settlement_attempts.
+- ecocash_settlements.
+- collection_verification_tokens.
+- collection_records.
+- notifications.
+- notification_outbox.
+- ratings.
+- complaints.
+- disputes.
+- admin_actions.
+- device_sessions.
+- idempotency_keys.
+- document_expiry_records.
+
+Use PostgreSQL Row Level Security for user-facing data access. Restrict service-role credentials to trusted server environments. Never ship service-role keys, private API secrets or provider credentials in mobile or browser code.
+
+Use database constraints, transactions, foreign keys, unique indexes, atomic updates and idempotency keys to protect financial and delivery integrity.
+
+============================================================
+23. BACKEND RELIABILITY AND RESILIENCE
+============================================================
+
+Implement:
+- Transactional financial operations.
+- Atomic driver assignment.
+- Idempotent delivery creation and completion.
+- Idempotent commission posting.
+- Idempotent settlement processing.
+- Rate limiting.
+- Abuse detection.
+- Secure token generation.
+- Notification outbox and retry handling.
+- Structured logging.
+- Error monitoring.
+- Health checks.
+- Backups.
+- Disaster recovery.
+- Database migration strategy.
+- Operational alerts.
+
+Temporary network failures must not create duplicate bookings, commission entries, settlements or delivery transitions.
+
+Do not report a payment as successful because a request timed out or a client displayed a success screen. Query authoritative backend state.
+
+Define recovery procedures for routing, OTP, push notifications, storage and EcoCash service outages. If an external service is unavailable, communicate the limitation and use only a safe documented fallback.
+
+============================================================
+24. VERSION 2 PAYMENT READINESS
+============================================================
+
+Version 1 remains cash-only for customer delivery-fee payments.
+
+Prepare a modular payment architecture for future:
+- EcoCash customer payments.
+- InnBucks.
+- Other supported mobile money providers.
+- Bank payments.
+- Debit and credit cards where available.
+
+Do not activate these methods in Version 1. Do not display inactive payment methods as if they work.
+
+Keep customer payment processing, driver commission settlement and merchandise payment as separate concepts and records.
+
+============================================================
+25. PUBLIC BUSINESS WEBSITE
+============================================================
+
+Create a professional, responsive D Delivery website with:
+- Home.
+- About D Delivery.
+- How It Works.
+- Services.
+- Become a Driver.
+- Business Information.
+- D Delivery Verify.
+- Contact.
+- FAQs.
+- Privacy Policy.
+- Terms and Conditions.
+
+Explain that customers can request collections from businesses without requiring those businesses to partner with D Delivery.
+
+Use the tagline: “Anything. Anywhere. Delivered.”
+
+Do not claim coverage in cities where the service is not operational. Show Harare as the initial service area and make expansion information configurable.
+
+============================================================
+26. USER EXPERIENCE AND DESIGN QUALITY
+============================================================
+
+Create a professional, trustworthy delivery brand and interface. The design must be clean, fast, accessible and practical for real-world use in Zimbabwe.
+
+Prioritise:
+- Clear booking flow.
+- Legible typography.
+- Good contrast.
+- Responsive layouts.
+- Fast loading.
+- Useful empty, loading, error and offline states.
+- Clear pricing before confirmation.
+- Understandable driver restrictions.
+- Accessible touch targets.
+- Consistent components.
+- Calm, purposeful animation only where it improves feedback.
+
+Do not use fake production customers, fabricated deliveries, fake driver profiles, fake ratings or invented financial figures. Use clearly labelled test data only in isolated development/test environments.
+
+Do not create decorative screens that imply an integration is operational when it is not.
+
+============================================================
+27. TESTING REQUIREMENTS
+============================================================
+
+Build automated unit, integration, database-permission, security and end-to-end tests.
+
+At minimum test:
+
+ACCOUNT AND IDENTITY
+1. New customer registration.
+2. Google authentication.
+3. Phone OTP verification.
+4. Customer-to-driver onboarding.
+5. Driver application submission.
+6. Driver approval and rejection.
+7. Switching between Customer and Driver modes.
+8. Retaining approval after switching modes.
+9. Duplicate identity registration using another Google account.
+10. Phone number changes.
+11. Shared device and shared vehicle false-positive handling.
+12. Identity-match appeal.
+13. Expired document restriction.
+14. Vehicle replacement and reapproval.
+
+DELIVERY
+15. Customer delivery booking.
+16. Server-side quote calculation.
+17. Expired quote rejection.
+18. Road-distance pricing.
+19. Driver matching.
+20. Two drivers attempting to accept one delivery.
+21. Driver accepting multiple deliveries when not permitted.
+22. Delivery state transition enforcement.
+23. Live tracking permissions.
+24. Collection verification.
+25. Expired QR code.
+26. Reused QR code.
+27. Concurrent double scan.
+28. Wrong driver attempting collection.
+29. Wrong collection location.
+30. Recipient OTP completion.
+31. Failed delivery and return process.
+32. Customer cancellation at each lifecycle stage.
+33. Dispute creation and resolution.
+34. Duplicate completion request.
+
+FINANCIAL
+35. Cash delivery-fee declaration.
+36. Merchandise value excluded from commission.
+37. Exact 10% commission calculation.
+38. Currency and rounding correctness.
+39. Commission posted once.
+40. Ledger cannot be edited by driver.
+41. Ledger cannot be silently edited by administrator.
+42. Balance reaching exactly USD 10.
+43. Balance exceeding USD 10 during an active delivery.
+44. Driver blocked from new work at threshold.
+45. Customer mode cannot bypass driver restriction.
+46. Partial EcoCash settlement.
+47. Duplicate EcoCash reference.
+48. Fake screenshot submission.
+49. Rejected settlement.
+50. Administrator attempting to approve their own payment.
+51. Full verified settlement and reactivation.
+52. Settlement retry without duplicate ledger entry.
+53. Adjustment with reason and approval.
+54. Reconciliation report correctness.
+
+SECURITY AND RELIABILITY
+55. Unauthorised database access.
+56. Row Level Security isolation.
+57. Service-role secret absent from client builds.
+58. Rate limiting.
+59. Token replay.
+60. Notification retry after network failure.
+61. Duplicate booking request.
+62. Concurrent financial operations.
+63. Backup and recovery test.
+64. Administrator MFA and permission boundaries.
+65. Audit log integrity.
+
+Use isolated test projects, accounts and payment fixtures. Clearly label simulated EcoCash transactions and test financial records. Never mix test records with production records.
+
+A feature is complete only when its backend behaviour and relevant tests pass. A working screen alone is not completion.
+
+============================================================
+28. RELEASE AND LAUNCH CHECKLIST
+============================================================
+
+Before production launch, verify:
+
+BUSINESS AND LEGAL
+- Business registration and tax arrangements.
+- Applicable transport and commercial vehicle requirements.
+- Driver licensing and insurance requirements.
+- Consumer protection obligations.
+- Data protection obligations.
+- Terms of service and driver agreement.
+- Parcel liability and dispute policy.
+- Prohibited-item policy.
+- Customer privacy policy.
+- Business payment arrangements.
+
+TECHNICAL
+- Domain registration and DNS.
+- HTTPS certificates.
+- Production hosting.
+- Google OAuth configuration.
+- Phone OTP provider and sender configuration.
+- Maps, geocoding and road-routing credentials.
+- Push notification credentials.
+- EcoCash receiving and verification arrangements.
+- Private storage configuration.
+- Administrator MFA.
+- Production Row Level Security review.
+- Secrets management.
+- Monitoring and alerts.
+- Backups and tested recovery.
+- Support contact and incident procedures.
+
+INTEGRATION HONESTY
+Do not claim EcoCash automation, SMS, maps, push notifications, identity verification or other external integrations are operational until credentials, permissions, provider approvals and real integration tests have been completed.
+
+If EcoCash cannot be independently verified through an approved integration, use documented manual reconciliation by an authorised finance administrator. Do not pretend a screenshot or reference is automated verification.
+
+============================================================
+29. DEVELOPMENT EXECUTION RULES
+============================================================
+
+Build in controlled phases. Do not attempt to generate every application and integration in one untested step.
+
+Recommended order:
+Phase 1: Product foundation, database schema, migrations, authentication, roles, RLS and secrets management.
+Phase 2: Driver onboarding, document storage, approval and identity controls.
+Phase 3: Pricing, booking, driver matching, assignment and delivery state machine.
+Phase 4: Customer and driver application workflows, tracking and notifications.
+Phase 5: Cash recording, commission engine, immutable ledger, threshold enforcement and EcoCash settlement review.
+Phase 6: D Delivery Verify, QR tokens, manual codes and WhatsApp verification cards.
+Phase 7: Admin dashboard, public website, disputes and reporting.
+Phase 8: Security testing, performance testing, integration testing and launch readiness.
+
+At each phase:
+- Produce a clear implementation plan.
+- Implement database migrations and backend rules first where appropriate.
+- Build the interface against real backend contracts.
+- Run automated tests.
+- Fix regressions before proceeding.
+- Review security and permissions.
+- Document incomplete external integrations.
+- Keep development and production environments separate.
+
+Do not invent successful build results, tests, payment confirmations or provider integrations. Report actual test outcomes and unresolved failures.
+
+Do not make destructive database changes without a migration and recovery plan. Never expose secrets in source control, logs, screenshots or client bundles.
+
+============================================================
+30. NON-NEGOTIABLE BUSINESS RULES
+============================================================
+
+1. Version 1 customer delivery-fee payments are cash-only.
+2. The customer pays the delivery fee directly to the assigned driver.
+3. Merchandise value is separate from the delivery fee.
+4. Commission is calculated only on the eligible delivery fee.
+5. The backend is the sole authority for all financial calculations.
+6. Each eligible delivery generates commission exactly once.
+7. The driver ledger is append-only and cannot be manipulated by drivers.
+8. The initial commission restriction threshold is USD 10.
+9. At or above the threshold, the driver cannot accept new deliveries.
+10. An already accepted delivery may be completed safely.
+11. Submitting an EcoCash reference or screenshot never unlocks a driver.
+12. Only independently confirmed and administrator-approved settlement is credited.
+13. Partial settlement does not unlock a driver whose remaining balance is at or above the threshold.
+14. Switching modes, changing credentials or creating another account cannot bypass restrictions.
+15. Identity matching must protect privacy and allow legitimate appeals.
+16. Collection tokens are unique, booking-bound, driver-bound, expiring and single-use.
+17. Delivery and financial state transitions are enforced by the backend.
+18. No financial or delivery history may be silently deleted or rewritten.
+19. Sensitive documents and personal information must never be publicly exposed.
+20. No external integration may be described as operational until it is configured and tested.
+21. No fake production data or fabricated transaction records.
+22. Security must not be weakened to make a demo appear functional.
+
+FINAL OBJECTIVE
+
+Deliver a secure, reliable, maintainable and genuinely functional D Delivery Version 1 platform for the initial Harare launch.
+
+The platform must connect customers and approved drivers, support real delivery operations, protect customer and driver information, maintain accurate cash and commission records, prevent commission evasion, verify parcel collections and provide administrators with auditable operational control.
+
+Build for real-world reliability first, then scale to additional Zimbabwean cities.
+
+END OF MASTER DEVELOPMENT PROMPT

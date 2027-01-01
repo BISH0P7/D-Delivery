@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">D Delivery</string>
+    <string name="app_full_name">Dumba Delivery</string>
+    <string name="app_tagline">Anything. Anywhere. Delivered.</string>
+    <string name="launch_area">Harare, Zimbabwe</string>
+    <string name="verify_domain">verify.ddelivery.co.zw</string>
+    <string name="brand_logo_desc">D Delivery logo</string>
+    <string name="cash_only_notice">Version 1 is cash-only for customer delivery fees.</string>
+    <string name="verify_authorized">DRIVER AUTHORISED — COLLECTION APPROVED</string>
+    <string name="verify_denied">COLLECTION NOT AUTHORISED — DO NOT RELEASE PARCEL</string>
+</resources>
