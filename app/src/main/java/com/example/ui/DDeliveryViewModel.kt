@@ -43,6 +43,9 @@ class DDeliveryViewModel(
     private val _isAuthLoading = MutableStateFlow(false)
     val isAuthLoading: StateFlow<Boolean> = _isAuthLoading.asStateFlow()
 
+    private val _initializationComplete = MutableStateFlow(false)
+    val initializationComplete: StateFlow<Boolean> = _initializationComplete.asStateFlow()
+
     private val _feedback = MutableStateFlow<FeedbackBanner?>(null)
     val feedback: StateFlow<FeedbackBanner?> = _feedback.asStateFlow()
 
@@ -132,9 +135,10 @@ class DDeliveryViewModel(
 
     init {
         viewModelScope.launch {
-            repo.ensureDefaultsInitialized()
-            val savedId = _activeAccountId.value
-            if (!savedId.isNullOrBlank()) {
+            try {
+                repo.ensureDefaultsInitialized()
+                val savedId = _activeAccountId.value
+                if (!savedId.isNullOrBlank()) {
                 val session = supabaseAuth.loadSession()
                 val sessionIsValid = session != null &&
                     session.userId == savedId &&
@@ -159,6 +163,8 @@ class DDeliveryViewModel(
                         _activeAccountId.value = null
                     }
                 }
+            } finally {
+                _initializationComplete.value = true
             }
         }
     }
