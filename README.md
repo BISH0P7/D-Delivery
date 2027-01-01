@@ -1,0 +1,182 @@
+# D Delivery
+
+**A cash-first delivery platform for Harare, Zimbabwe.**
+
+D Delivery is an Android application for coordinating local deliveries between customers, drivers and operations staff. The project is built with Kotlin and Jetpack Compose, with a local Room data layer and Supabase Authentication.
+
+> **Project status:** Active development. The current application is a functional development foundation, not a claim of production certification. Review the deployment and security requirements below before serving real customers or processing real deliveries.
+
+## Product direction
+
+D Delivery is designed around a straightforward delivery journey:
+
+1. A customer creates a delivery request and receives a route-based quote.
+2. An approved driver can receive and accept available work.
+3. Collection and delivery progress is recorded through controlled delivery states.
+4. A recipient verifies handover using a one-time delivery code.
+5. Operations staff review driver applications, settlements, disputes and operational settings.
+
+The first release is cash-only. Digital payment processing is not represented as available.
+
+## Main capabilities
+
+### Customer
+- Create delivery bookings and request route quotes.
+- Select delivery categories and provide collection and recipient details.
+- Follow delivery status and view booking history.
+- Rate completed deliveries and raise disputes.
+
+### Driver
+- Submit a driver application and supporting documents.
+- Manage availability and review delivery offers.
+- Update delivery progress through permitted state transitions.
+- Complete handovers using the verification process.
+- Review settlement and ledger information.
+
+### Operations and verification
+- Review driver applications and vehicle-change requests.
+- Review settlement submissions and audited ledger adjustments.
+- Manage pricing configuration and operational disputes.
+- Verify collection tokens and record verification outcomes.
+
+Access to privileged operations must be configured and reviewed before production deployment. A UI role selector is not a substitute for server-enforced authorization.
+
+## Authentication
+
+The sign-in screen offers three explicit methods:
+
+- **Google** — OAuth sign-in through the configured Supabase Auth project.
+- **Email** — email and password sign-in, account creation and password recovery.
+- **SMS** — phone-number verification using a one-time code.
+
+Authentication methods only work when the corresponding provider is enabled and correctly configured in Supabase. SMS delivery may require a supported SMS provider and billing configuration. Google OAuth requires a correctly configured Google OAuth client and Supabase redirect URL.
+
+The application must never contain a Supabase service-role key. Use only the publishable/anon client key and enforce authorization with appropriate backend policies.
+
+## Technology
+
+- **Language:** Kotlin
+- **UI:** Jetpack Compose and Material 3
+- **Architecture:** ViewModel-driven UI with repository and domain layers
+- **Local persistence:** Room
+- **Authentication:** Supabase Auth
+- **Networking:** Retrofit and OkHttp
+- **Async work:** Kotlin Coroutines and Flow
+- **Build:** Gradle Kotlin DSL and version catalog
+- **Tests:** JUnit, Robolectric and AndroidX Compose testing
+
+## Project structure
+
+```text
+.
+├── app/
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/example/
+│       │   │   ├── data/
+│       │   │   │   ├── db/             # Room entities, DAO and database
+│       │   │   │   ├── repository/     # Application data operations
+│       │   │   │   └── supabase/       # Supabase authentication client
+│       │   │   ├── domain/             # Models, rules, routes and utilities
+│       │   │   ├── ui/
+│       │   │   │   ├── components/     # Shared Compose components
+│       │   │   │   ├── screens/        # Customer, driver, admin and auth UI
+│       │   │   │   └── theme/          # Colour, typography and theme
+│       │   │   └── MainActivity.kt
+│       │   └── test/                   # Unit and UI-related tests
+│       └── build.gradle.kts
+├── gradle/
+│   └── libs.versions.toml
+├── .env.example
+├── build.gradle.kts
+└── settings.gradle.kts
+```
+
+## Requirements
+
+- Android Studio with a compatible Android Gradle Plugin and JDK.
+- Android SDK matching the project's configured compile SDK.
+- A configured Supabase project for hosted authentication.
+- Google OAuth and/or an SMS provider configured in Supabase if those methods are required.
+
+## Configuration
+
+1. Copy `.env.example` to `.env` in the project root.
+2. Set the Supabase project URL and publishable/anon key:
+
+   ```properties
+   SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+   SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
+   ```
+
+3. Configure Google and phone authentication providers in the Supabase dashboard.
+4. For Google OAuth, configure the Android OAuth client and the Supabase Auth callback URL. Ensure the app's configured redirect handling matches the OAuth client setup.
+5. Keep `.env`, service-role keys, signing credentials and other secrets out of Git.
+
+The example file contains placeholders only. Do not replace them with real credentials in a committed change.
+
+## Build and test
+
+From the repository root:
+
+### macOS / Linux
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+### Windows
+
+```bat
+gradlew.bat testDebugUnitTest
+gradlew.bat assembleDebug
+```
+
+The debug APK is normally generated under:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Run the tests after changes to authentication, booking rules, delivery state transitions, driver settlement or verification logic. A successful local build does not by itself prove that live OAuth, SMS delivery, maps or production backend authorization are correctly configured.
+
+## Design principles
+
+- Keep the first screen focused on the next decision, not implementation details.
+- Use clear labels and predictable navigation.
+- Prefer consistent rounded controls, restrained colour and readable typography.
+- Avoid decorative dashboards, fabricated activity and placeholder business data.
+- Show loading, empty, error and success states honestly.
+- Keep customer, driver and operations workflows distinct.
+
+## Security and production readiness
+
+Before a public launch:
+
+- Enforce customer, driver and administrator permissions in trusted backend code and database policies. Never rely on client-side role selection as an authorization boundary.
+- Review Supabase Row Level Security policies and ensure users cannot read or modify another user's private records.
+- Protect driver identity documents and evidence uploads with private storage, scoped access and retention rules.
+- Add rate limits and abuse controls to OTP, authentication, booking and verification endpoints.
+- Ensure delivery verification tokens are unpredictable, short-lived, single-use and checked atomically by trusted code.
+- Make financial ledger writes idempotent and auditable; do not trust client-calculated balances.
+- Review location permission, background tracking, consent and data-retention behaviour.
+- Test offline behaviour, sync conflicts, device loss and backup/restore.
+- Complete privacy, terms, operational, incident-response and customer-support documentation.
+- Perform security testing and a production build review before launch.
+
+## Contributing
+
+1. Create a feature branch.
+2. Keep changes scoped and preserve existing business rules.
+3. Add or update tests for behavioural changes.
+4. Run `testDebugUnitTest` and `assembleDebug`.
+5. Open a pull request describing the change, test evidence and any configuration requirements.
+
+## License
+
+No license file is currently included. Until a license is added, the repository should not be treated as granting general permission to redistribute or reuse the code.
+
+---
+
+**D Delivery** — Local deliveries, handled with care.
