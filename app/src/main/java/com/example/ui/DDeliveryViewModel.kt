@@ -163,6 +163,7 @@ class DDeliveryViewModel(
                         _activeAccountId.value = null
                     }
                 }
+                }
             } finally {
                 _initializationComplete.value = true
             }
