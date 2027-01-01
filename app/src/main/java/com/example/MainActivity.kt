@@ -205,7 +205,7 @@ fun DDeliveryRootApp(vm: DDeliveryViewModel = viewModel()) {
                             expanded = modeMenuExpanded,
                             onDismissRequest = { modeMenuExpanded = false }
                         ) {
-                            AppMode.entries.forEach { mode ->
+                            listOf(AppMode.CUSTOMER, AppMode.DRIVER).forEach { mode ->
                                 DropdownMenuItem(
                                     text = { Text(mode.label) },
                                     leadingIcon = {
