@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   verify:
-    name: Test and build Android app
+    name: Build, package and test Android app
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Check out source
@@ -30,26 +30,36 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK platform
-        shell: bash
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            echo "Android SDK manager not found at $SDKMANAGER"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --channel=3 "platforms;android-37"
+      - name: Install Android SDK 37.0
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+      # The project intentionally signs debug builds with this local debug key.
+      # Generate a disposable CI-only key; never use it for release signing.
+      - name: Create CI debug signing key
+        shell: bash
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
-      - name: Assemble debug APK
-        run: ./gradlew --no-daemon assembleDebug
+      - name: Build debug APK
+        run: ./gradlew --no-daemon --stacktrace clean assembleDebug
 
+      # Upload immediately after a successful compile so test failures do not
+      # discard the installable debug APK artifact.
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -57,3 +67,17 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d-delivery-test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
