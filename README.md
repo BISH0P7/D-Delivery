@@ -2,7 +2,7 @@
 
 **A cash-first delivery platform for Harare, Zimbabwe.**
 
-D Delivery is an Android application for coordinating local deliveries between customers, drivers and operations staff. The project is built with Kotlin and Jetpack Compose, with a local Room data layer and Supabase Authentication.
+D Delivery is an Android application for coordinating local deliveries between customers, drivers and operations staff. The project is built with Kotlin and Jetpack Compose. Customer, driver and operations access requires an authenticated account; there is no guest or offline sign-in mode. Room currently provides the app's local persistence layer, while Supabase Authentication handles account sign-in.
 
 > **Project status:** Active development. The current application is a functional development foundation, not a claim of production certification. Review the deployment and security requirements below before serving real customers or processing real deliveries.
 
@@ -58,7 +58,7 @@ The application must never contain a Supabase service-role key. Use only the pub
 - **Language:** Kotlin
 - **UI:** Jetpack Compose and Material 3
 - **Architecture:** ViewModel-driven UI with repository and domain layers
-- **Local persistence:** Room
+- **Persistence:** Room (local application data layer; not a guest/offline access mode)
 - **Authentication:** Supabase Auth
 - **Networking:** Retrofit and OkHttp
 - **Async work:** Kotlin Coroutines and Flow
@@ -115,6 +115,10 @@ The application must never contain a Supabase service-role key. Use only the pub
 
 The example file contains placeholders only. Do not replace them with real credentials in a committed change.
 
+## Continuous integration
+
+GitHub Actions runs the unit-test suite and builds the debug APK on pushes to `main`, pull requests targeting `main`, and manual dispatch. The workflow uploads the APK as a build artifact when both checks pass. See [Android CI](.github/workflows/android-ci.yml).
+
 ## Build and test
 
 From the repository root:
@@ -161,7 +165,7 @@ Before a public launch:
 - Ensure delivery verification tokens are unpredictable, short-lived, single-use and checked atomically by trusted code.
 - Make financial ledger writes idempotent and auditable; do not trust client-calculated balances.
 - Review location permission, background tracking, consent and data-retention behaviour.
-- Test offline behaviour, sync conflicts, device loss and backup/restore.
+- Test online service failures, authentication expiry, retry handling, device loss and backup/restore.
 - Complete privacy, terms, operational, incident-response and customer-support documentation.
 - Perform security testing and a production build review before launch.
 
