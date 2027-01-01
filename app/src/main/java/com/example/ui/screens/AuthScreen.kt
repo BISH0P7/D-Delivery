@@ -307,14 +307,6 @@ fun AuthScreen(vm: DDeliveryViewModel) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
-            TextButton(
-                onClick = {
-                    vm.createOrEnterLocalAccount("Guest", "", "")
-                },
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text("Continue in offline mode", color = CharcoalMuted)
-            }
         }
     }
 }
