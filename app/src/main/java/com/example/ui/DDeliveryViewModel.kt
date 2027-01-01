@@ -36,7 +36,7 @@ class DDeliveryViewModel(
     private val _currentMode = MutableStateFlow(AppMode.CUSTOMER)
     val currentMode: StateFlow<AppMode> = _currentMode.asStateFlow()
 
-    private val _adminRole = MutableStateFlow(AdminRole.SUPER_ADMIN)
+    private val _adminRole = MutableStateFlow(AdminRole.SUPPORT_ADMIN)
     val adminRole: StateFlow<AdminRole> = _adminRole.asStateFlow()
 
     private val _isAuthLoading = MutableStateFlow(false)
@@ -287,13 +287,16 @@ class DDeliveryViewModel(
     }
 
     fun switchMode(mode: AppMode) {
-        _currentMode.value = mode
-        val id = _activeAccountId.value ?: return
-        if (mode == AppMode.CUSTOMER || mode == AppMode.DRIVER) {
-            viewModelScope.launch {
-                repo.switchMode(id, mode)
-            }
+        if (mode == AppMode.ADMIN || mode == AppMode.VERIFY) {
+            showMessage(
+                "Privileged workspaces are disabled until server-side staff and verifier authorization is connected.",
+                true
+            )
+            return
         }
+        val id = _activeAccountId.value ?: return
+        _currentMode.value = mode
+        viewModelScope.launch { repo.switchMode(id, mode) }
     }
 
     fun requestLocalPhoneVerification(phone: String) {
