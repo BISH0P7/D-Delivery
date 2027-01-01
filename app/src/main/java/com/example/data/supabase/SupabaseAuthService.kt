@@ -122,7 +122,8 @@ data class SupabaseSession(
  * Never stores or ships a Supabase service-role key.
  */
 class SupabaseAuthRepository(private val context: Context) {
-    private val prefs = context.getSharedPreferences("ddelivery_supabase_session", Context.MODE_PRIVATE)
+    private val prefs = EncryptedSessionStore(context)
+    private val legacyPrefs = context.getSharedPreferences("ddelivery_supabase_session", Context.MODE_PRIVATE)
 
     val supabaseUrl: String
         get() = readBuildConfigSafe("SUPABASE_URL").trim().trimEnd('/')
@@ -335,29 +336,47 @@ class SupabaseAuthRepository(private val context: Context) {
     }
 
     fun loadSession(): SupabaseSession? {
-        val userId = prefs.getString("user_id", null) ?: return null
-        val accessToken = prefs.getString("access_token", null) ?: return null
+        val userId = prefs.getString("user_id") ?: run {
+            // One-time migration from the previous plaintext store. Clear it immediately.
+            val legacyId = legacyPrefs.getString("user_id", null) ?: return null
+            val migrated = SupabaseSession(
+                userId = legacyId,
+                email = legacyPrefs.getString("email", "").orEmpty(),
+                phone = legacyPrefs.getString("phone", "").orEmpty(),
+                fullName = legacyPrefs.getString("full_name", "D Delivery User").orEmpty(),
+                accessToken = legacyPrefs.getString("access_token", "").orEmpty(),
+                refreshToken = legacyPrefs.getString("refresh_token", "").orEmpty(),
+                expiresAtMs = legacyPrefs.getLong("expires_at_ms", 0L)
+            )
+            if (migrated.accessToken.isBlank()) return null
+            saveSession(migrated)
+            legacyPrefs.edit().clear().apply()
+            return migrated
+        }
+        val accessToken = prefs.getString("access_token") ?: return null
         return SupabaseSession(
             userId = userId,
-            email = prefs.getString("email", "").orEmpty(),
-            phone = prefs.getString("phone", "").orEmpty(),
-            fullName = prefs.getString("full_name", "D Delivery User").orEmpty(),
+            email = prefs.getString("email").orEmpty(),
+            phone = prefs.getString("phone").orEmpty(),
+            fullName = prefs.getString("full_name") ?: "D Delivery User",
             accessToken = accessToken,
-            refreshToken = prefs.getString("refresh_token", "").orEmpty(),
-            expiresAtMs = prefs.getLong("expires_at_ms", 0L)
+            refreshToken = prefs.getString("refresh_token").orEmpty(),
+            expiresAtMs = prefs.getString("expires_at_ms")?.toLongOrNull() ?: 0L
         )
     }
 
     private fun saveSession(session: SupabaseSession) {
         prefs.edit()
-            .putString("user_id", session.userId)
-            .putString("email", session.email)
-            .putString("phone", session.phone)
-            .putString("full_name", session.fullName)
-            .putString("access_token", session.accessToken)
-            .putString("refresh_token", session.refreshToken)
-            .putLong("expires_at_ms", session.expiresAtMs)
-            .apply()
+            .apply {
+                putString("user_id", session.userId)
+                putString("email", session.email)
+                putString("phone", session.phone)
+                putString("full_name", session.fullName)
+                putString("access_token", session.accessToken)
+                putString("refresh_token", session.refreshToken)
+                putString("expires_at_ms", session.expiresAtMs.toString())
+            }
+        legacyPrefs.edit().clear().apply()
     }
 
     private fun parseFriendlyError(code: Int, rawBody: String?): String {
