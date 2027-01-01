@@ -366,16 +366,13 @@ class SupabaseAuthRepository(private val context: Context) {
     }
 
     private fun saveSession(session: SupabaseSession) {
-        prefs.edit()
-            .apply {
-                putString("user_id", session.userId)
-                putString("email", session.email)
-                putString("phone", session.phone)
-                putString("full_name", session.fullName)
-                putString("access_token", session.accessToken)
-                putString("refresh_token", session.refreshToken)
-                putString("expires_at_ms", session.expiresAtMs.toString())
-            }
+        prefs.putString("user_id", session.userId)
+        prefs.putString("email", session.email)
+        prefs.putString("phone", session.phone)
+        prefs.putString("full_name", session.fullName)
+        prefs.putString("access_token", session.accessToken)
+        prefs.putString("refresh_token", session.refreshToken)
+        prefs.putString("expires_at_ms", session.expiresAtMs.toString())
         legacyPrefs.edit().clear().apply()
     }
 
