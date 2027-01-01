@@ -134,14 +134,29 @@ class DDeliveryViewModel(
             repo.ensureDefaultsInitialized()
             val savedId = _activeAccountId.value
             if (!savedId.isNullOrBlank()) {
-                val acc = repo.observeAccount(savedId).firstOrNull()
-                if (acc != null) {
-                    val storedMode = enumValueOrDefault(acc.activeMode, AppMode.CUSTOMER)
-                    val safeMode = if (storedMode == AppMode.ADMIN || storedMode == AppMode.VERIFY) {
-                        AppMode.CUSTOMER
-                    } else storedMode
-                    _currentMode.value = safeMode
-                    if (safeMode != storedMode) repo.switchMode(savedId, safeMode)
+                val session = supabaseAuth.loadSession()
+                val sessionIsValid = session != null &&
+                    session.userId == savedId &&
+                    session.accessToken.isNotBlank() &&
+                    session.expiresAtMs > System.currentTimeMillis()
+                if (!sessionIsValid) {
+                    supabaseAuth.signOut()
+                    sessionPrefs.edit().remove("active_account_id").apply()
+                    _activeAccountId.value = null
+                    _currentMode.value = AppMode.CUSTOMER
+                } else {
+                    val acc = repo.observeAccount(savedId).firstOrNull()
+                    if (acc != null) {
+                        val storedMode = enumValueOrDefault(acc.activeMode, AppMode.CUSTOMER)
+                        val safeMode = if (storedMode == AppMode.ADMIN || storedMode == AppMode.VERIFY) {
+                            AppMode.CUSTOMER
+                        } else storedMode
+                        _currentMode.value = safeMode
+                        if (safeMode != storedMode) repo.switchMode(savedId, safeMode)
+                    } else {
+                        sessionPrefs.edit().remove("active_account_id").apply()
+                        _activeAccountId.value = null
+                    }
                 }
             }
         }
