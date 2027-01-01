@@ -40,6 +40,28 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
+      - name: Prepare private Android build configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          CI_DEBUG_KEYSTORE_BASE64: ${{ secrets.CI_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          : "${SUPABASE_URL:?Add SUPABASE_URL to GitHub Actions secrets}"
+          : "${SUPABASE_ANON_KEY:?Add SUPABASE_ANON_KEY (publishable/anon only) to GitHub Actions secrets}"
+          printf 'SUPABASE_URL=%s\\nSUPABASE_ANON_KEY=%s\\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+          if [ -n "$MAPS_API_KEY" ]; then
+            if [ -z "$CI_DEBUG_KEYSTORE_BASE64" ]; then
+              echo "MAPS_API_KEY requires CI_DEBUG_KEYSTORE_BASE64 so its Android app signing restriction remains stable."
+              exit 1
+            fi
+            printf 'MAPS_API_KEY=%s\\n' "$MAPS_API_KEY" >> .env
+          fi
+          if [ -n "$CI_DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$CI_DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+          fi
+
       # The project intentionally signs debug builds with this local debug key.
       # Generate a disposable CI-only key; never use it for release signing.
       - name: Create CI debug signing key
