@@ -51,8 +51,6 @@ class DDeliveryViewModel(
     private val _lastVerifyOutcome = MutableStateFlow<VerifyOutcome?>(null)
     val lastVerifyOutcome: StateFlow<VerifyOutcome?> = _lastVerifyOutcome.asStateFlow()
 
-    private val _localOtpPreview = MutableStateFlow<String?>(null)
-    val localOtpPreview: StateFlow<String?> = _localOtpPreview.asStateFlow()
 
     val isSupabaseConfigured: Boolean get() = supabaseAuth.isConfigured
 
@@ -159,7 +157,7 @@ class DDeliveryViewModel(
     }
 
     fun setAdminRole(role: AdminRole) {
-        _adminRole.value = role
+        showMessage("Staff permissions are assigned by the server and cannot be selected in the app.", true)
     }
 
     // --- Authentication (Supabase + Local Workspace) ---
@@ -282,7 +280,6 @@ class DDeliveryViewModel(
             _currentMode.value = AppMode.CUSTOMER
             _currentQuote.value = null
             _lastVerifyOutcome.value = null
-            _localOtpPreview.value = null
         }
     }
 
@@ -299,33 +296,6 @@ class DDeliveryViewModel(
         viewModelScope.launch { repo.switchMode(id, mode) }
     }
 
-    fun requestLocalPhoneVerification(phone: String) {
-        val id = _activeAccountId.value ?: return
-        if (phone.isBlank()) {
-            showMessage("Enter your phone number.", true)
-            return
-        }
-        viewModelScope.launch {
-            repo.requestLocalPhoneOtp(id, phone)
-                .onSuccess { otp ->
-                    _localOtpPreview.value = otp
-                    showMessage("Local verification code generated (SMS provider not connected).")
-                }
-                .onFailure { showMessage(it.message ?: "Failed to generate code.", true) }
-        }
-    }
-
-    fun verifyLocalPhoneOtp(otp: String) {
-        val id = _activeAccountId.value ?: return
-        viewModelScope.launch {
-            repo.verifyLocalPhoneOtp(id, otp)
-                .onSuccess {
-                    _localOtpPreview.value = null
-                    showMessage("Phone number verified!")
-                }
-                .onFailure { showMessage(it.message ?: "Verification failed.", true) }
-        }
-    }
 
     // --- Pricing & Booking ---
     fun refreshQuote(pickupHubId: String, destHubId: String) {
